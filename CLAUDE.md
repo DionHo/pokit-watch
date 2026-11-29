@@ -27,7 +27,7 @@ Nothing Apple-specific can be built locally without a Mac. GitHub Actions is the
 
 - `swift test --package-path PokitKit` runs the protocol tests wherever a Swift toolchain exists
   (Linux, macOS, Windows). In a Linux session without one, Docker does it (start `dockerd` if
-  it is not running): `docker run --rm -v "$PWD/PokitKit":/pkg -w /pkg swift:6.2-noble swift test`.
+  it is not running): `docker run --rm -v "$PWD/PokitKit":/pkg -w /pkg swift:6.4-noble swift test`.
   The same image catches syntax errors in the app sources before a CI round trip:
   `swiftc -frontend -parse PokitWatch/**/*.swift PokitWidgets/*.swift` (syntax only, no types).
 - Every push runs `.github/workflows/build.yml`: PokitKit tests, simulator build, unsigned device
@@ -69,6 +69,9 @@ Nothing Apple-specific can be built locally without a Mac. GitHub Actions is the
   `download-artifact@v5` declared Node.js 20, which the runners only run forced onto Node.js 24
   with a deprecation warning; moved on 2026-11-29. Newer majors can be checked with
   `git ls-remote --tags https://github.com/actions/<name>` and their `action.yml`.
+- Swift: Xcode 27.2 ships Swift 6.4.2; the Linux test job and the local Docker commands use the
+  `swift:6.4-noble` image to match (was 6.2 until 2026-11-29). The app stays in Swift 5 language
+  mode.
 - A commit message containing `[deprecations]` runs an extra job that builds once with the
   deployment targets raised to the SDK versions and lists every deprecation warning in the run
   summary. With the real targets (iOS 17, watchOS 10) the compiler hides APIs deprecated in
