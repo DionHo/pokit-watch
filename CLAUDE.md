@@ -63,8 +63,16 @@ Nothing Apple-specific can be built locally without a Mac. GitHub Actions is the
   all three bundles built with the 27.2 SDKs, no new compiler warnings (the
   `appintentsmetadataprocessor` "Metadata extraction skipped" notice appeared with 26.6 too),
   screenshots from SE 3 40 mm and Series 12 46 mm on watchOS 27.2, and TestFlight build
-  2611290615 uploaded without App Store Connect's SDK warning. GitHub also notes that
-  `actions/upload-artifact@v5` targets Node.js 20 and is forced onto Node.js 24; harmless so far.
+  2611290615 uploaded without App Store Connect's SDK warning.
+- GitHub actions in use: `checkout@v5`, `upload-artifact@v7`, `download-artifact@v8`, all on
+  the Node.js 24 runtime (`runs.using` in their `action.yml`). `upload-artifact@v5` and
+  `download-artifact@v5` declared Node.js 20, which the runners only run forced onto Node.js 24
+  with a deprecation warning; moved on 2026-11-29. Newer majors can be checked with
+  `git ls-remote --tags https://github.com/actions/<name>` and their `action.yml`.
+- A commit message containing `[deprecations]` runs an extra job that builds once with the
+  deployment targets raised to the SDK versions and lists every deprecation warning in the run
+  summary. With the real targets (iOS 17, watchOS 10) the compiler hides APIs deprecated in
+  later versions. Use it when the runner moves to a new Xcode.
 
 Because a compile error costs a full CI round trip, keep changes small, stay with APIs that
 exist on watchOS 10, and read the surrounding code before editing. Swift language mode is 5.

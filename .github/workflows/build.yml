@@ -125,7 +125,7 @@ jobs:
           ls -la "$RUNNER_TEMP/PokitWatch-unsigned.ipa"
 
       - name: Upload unsigned IPA
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: PokitWatch-unsigned-ipa
           path: ${{ runner.temp }}/PokitWatch-unsigned.ipa
@@ -208,7 +208,7 @@ jobs:
 
       - name: Upload screenshots
         if: always()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: screenshots
           path: ${{ runner.temp }}/screenshots
@@ -216,7 +216,7 @@ jobs:
 
       - name: Keep build logs
         if: failure()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: build-logs
           path: |
@@ -235,7 +235,7 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v8
         with:
           name: screenshots
           path: docs/screenshots
@@ -251,3 +251,62 @@ jobs:
           git commit -m "Update simulator screenshots [skip ci]"
           git push origin "HEAD:${GITHUB_REF_NAME}"
 
+  # Opt-in: a push whose commit message contains "[deprecations]" lists the APIs the app uses
+  # that the current SDKs deprecate. With the real deployment targets (iOS 17, watchOS 10)
+  # the compiler says nothing about APIs deprecated in later versions; this build raises the
+  # targets to the SDK versions so that it does. Nothing from this build is shipped.
+  deprecations:
+    name: Deprecation check (opt-in)
+    if: github.event_name == 'push' && contains(github.event.head_commit.message, '[deprecations]')
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Select the newest Xcode
+        run: |
+          ls -d /Applications/Xcode*.app
+          NEWEST=$(ls -d /Applications/Xcode_*.app 2>/dev/null | grep -E '/Xcode_[0-9]+(\.[0-9]+)*\.app$' | sort -V | tail -1)
+          if [ -n "$NEWEST" ]; then sudo xcode-select -s "$NEWEST/Contents/Developer"; fi
+          xcodebuild -version
+          xcodebuild -showsdks | grep -iE "watch|iphone" || true
+
+      - name: Generate Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Build with the deployment targets raised to the SDKs
+        run: |
+          swift --version
+          WATCH_SDK=$(xcrun --sdk watchsimulator --show-sdk-version)
+          PHONE_SDK=$(xcrun --sdk iphonesimulator --show-sdk-version)
+          echo "Minimum versions for this build: watchOS $WATCH_SDK, iOS $PHONE_SDK"
+          xcodebuild build \
+            -project PokitWatch.xcodeproj \
+            -scheme PokitWatch \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/dd" \
+            CODE_SIGNING_ALLOWED=NO \
+            WATCHOS_DEPLOYMENT_TARGET="$WATCH_SDK" \
+            IPHONEOS_DEPLOYMENT_TARGET="$PHONE_SDK" \
+            > "$RUNNER_TEMP/deprecations.log" 2>&1 || true
+          if ! grep -q "BUILD SUCCEEDED" "$RUNNER_TEMP/deprecations.log"; then
+            grep -E "error:" "$RUNNER_TEMP/deprecations.log" | sort -u || true
+            tail -40 "$RUNNER_TEMP/deprecations.log"
+            exit 1
+          fi
+          # Every warning once, paths relative to the repository.
+          grep -E "warning:" "$RUNNER_TEMP/deprecations.log" | sed "s|$GITHUB_WORKSPACE/||" | sort -u \
+            > "$RUNNER_TEMP/warnings.txt" || true
+          grep -i "deprecated" "$RUNNER_TEMP/warnings.txt" > "$RUNNER_TEMP/deprecated.txt" || true
+          echo "--- all warnings"
+          cat "$RUNNER_TEMP/warnings.txt"
+          {
+            echo "### Deprecated at watchOS $WATCH_SDK / iOS $PHONE_SDK"
+            if [ -s "$RUNNER_TEMP/deprecated.txt" ]; then
+              sed 's/^/- /' "$RUNNER_TEMP/deprecated.txt"
+            else
+              echo "Nothing the app uses is deprecated."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
