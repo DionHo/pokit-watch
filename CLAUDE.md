@@ -44,10 +44,22 @@ Nothing Apple-specific can be built locally without a Mac. GitHub Actions is the
   Apple Developer secrets, which are set in this repository. It archives unsigned, then signs
   with Apple's cloud-managed certificate during export and uploads; that works (first upload
   2026-11-27). A run takes about 3 minutes, plus Apple's processing before TestFlight offers
-  the build. App Store Connect warns that uploads need the iOS 27 SDK (Xcode 27) from April
-  2027: move the runner image or select the newer Xcode before then. The build number is the
-  UTC time of the run (`yymmddHHMM`), which tells which commit a build in TestFlight came from.
-  Start a run only when the owner asks for it.
+  the build. The build number is the UTC time of the run (`yymmddHHMM`), which tells which
+  commit a build in TestFlight came from. Start a run only when the owner asks for it. The run
+  summary shows the SDKs that went into the archive and any warnings App Store Connect returned
+  with the upload.
+- Toolchain: every job that runs `xcodebuild` (build and TestFlight) runs on GitHub's separate
+  Xcode 27 image, `runs-on: xcode-27` (macOS 27, arm64), and its first step selects the newest
+  stable Xcode there (27.0, 27.1 and 27.2 are installed) and logs it. Reason: App Store Connect
+  requires the iOS 27 SDK for uploads from April 2027 and warned on every upload built with
+  the 26.5 SDK; the `macos-26` image only carries Xcode 26.0–26.6, so selecting a newer Xcode
+  there does not help. The Linux test job stays on `ubuntu-latest`. The deployment targets
+  (iOS 17, watchOS 10) did not change. The build workflow prints `DTSDKName` of all three
+  bundles and warns if one is below 27. On that image every simulator exists once per runtime
+  (watchOS 27.0 and 27.2), and a device of the older runtime can shut down right after booting;
+  the screenshot step therefore picks watches from `simctl list -j`, newest runtime first, and
+  checks that the device is booted, retrying the boot. When GitHub ships a newer Xcode image,
+  move `runs-on` to it in both workflows.
 
 Because a compile error costs a full CI round trip, keep changes small, stay with APIs that
 exist on watchOS 10, and read the surrounding code before editing. Swift language mode is 5.

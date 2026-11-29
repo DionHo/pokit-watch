@@ -30,12 +30,19 @@ jobs:
   apple-build:
     name: Watch + host app (Xcode)
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
-    runs-on: macos-26
+    runs-on: xcode-27
     steps:
       - uses: actions/checkout@v5
 
-      - name: Show toolchain
+      # GitHub's Xcode 27 image (label xcode-27, macOS 27, arm64): App Store Connect requires
+      # the iOS 27 SDK for uploads from April 2027, and the macOS 26 image only carries
+      # Xcode 26.x with the 26.5 SDKs. The newest stable Xcode on the image is selected on
+      # purpose (betas and release candidates skipped) and logged.
+      - name: Select the newest Xcode
         run: |
+          ls -d /Applications/Xcode*.app
+          NEWEST=$(ls -d /Applications/Xcode_*.app 2>/dev/null | grep -E '/Xcode_[0-9]+(\.[0-9]+)*\.app$' | sort -V | tail -1)
+          if [ -n "$NEWEST" ]; then sudo xcode-select -s "$NEWEST/Contents/Developer"; fi
           xcodebuild -version
           xcodebuild -showsdks | grep -iE "watch|iphone" || true
 
@@ -84,6 +91,17 @@ jobs:
           test -d "$APP/Watch/WristmeterWatch.app/PlugIns/WristmeterWidgets.appex"
           /usr/libexec/PlistBuddy -c "Print" "$APP/Watch/WristmeterWatch.app/PlugIns/WristmeterWidgets.appex/Info.plist"
           /usr/libexec/PlistBuddy -c "Print" "$APP/Watch/WristmeterWatch.app/Info.plist"
+          # The SDK each bundle was built with; App Store Connect wants 27 or later.
+          for plist in "$APP/Info.plist" "$APP/Watch/WristmeterWatch.app/Info.plist" \
+              "$APP/Watch/WristmeterWatch.app/PlugIns/WristmeterWidgets.appex/Info.plist"; do
+            sdk=$(/usr/libexec/PlistBuddy -c "Print :DTSDKName" "$plist")
+            xcode=$(/usr/libexec/PlistBuddy -c "Print :DTXcode" "$plist")
+            echo "$(basename "$(dirname "$plist")"): $sdk (Xcode $xcode)"
+            major=$(echo "$sdk" | sed -E 's/^[a-z]+([0-9]+).*/\1/')
+            if [ "${major:-0}" -lt 27 ]; then
+              echo "::warning::$(basename "$(dirname "$plist")") was built with $sdk; uploads need the 27 SDK from April 2027."
+            fi
+          done
 
       # For installing without the Apple Developer Program: tools such as WatchBridge or
       # Sideloadly re-sign this package with a personal Apple ID (valid for 7 days).
@@ -125,12 +143,37 @@ jobs:
           mkdir -p "$OUT"
           xcrun simctl list devices available | grep -i "Apple Watch" || true
 
+          # A watch of the newest watchOS runtime, in the first case size given that it has.
+          # Images can carry several runtimes and list every device once per runtime; a
+          # device of an older one may shut down right after booting.
           pick() {
-            for size in "$@"; do
-              udid=$(xcrun simctl list devices available | grep -E "Apple Watch.*\(${size}\)" | head -1 \
-                | grep -oE "[0-9A-F]{8}-([0-9A-F]{4}-){3}[0-9A-F]{12}" || true)
-              if [ -n "$udid" ]; then echo "$udid"; return; fi
+            python3 - "$@" <<'PY'
+          import json, re, subprocess, sys
+          data = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "devices", "available", "-j"]))
+          runtimes = []
+          for runtime, devices in data["devices"].items():
+              m = re.search(r"SimRuntime\.watchOS-(\d+)-(\d+)", runtime)
+              if m:
+                  runtimes.append(((int(m.group(1)), int(m.group(2))), devices))
+          runtimes.sort(key=lambda r: r[0], reverse=True)
+          for version, devices in runtimes:
+              for size in sys.argv[1:]:
+                  for d in devices:
+                      if d["name"].startswith("Apple Watch") and d["name"].endswith("(%s)" % size):
+                          print(d["udid"])
+                          print("Picked %s, watchOS %d.%d" % (d["name"], *version), file=sys.stderr)
+                          sys.exit(0)
+          PY
+          }
+          boot() {
+            for attempt in 1 2 3; do
+              xcrun simctl boot "$1" 2>/dev/null || true
+              xcrun simctl bootstatus "$1" -b || true
+              if xcrun simctl list devices | grep "$1" | grep -q "(Booted)"; then return 0; fi
+              echo "Simulator $1 is not booted (attempt $attempt)."
+              sleep 10
             done
+            return 1
           }
           shoot() {
             local udid="$1" name="$2"
@@ -147,8 +190,7 @@ jobs:
             label="${entry%%:*}"
             udid="${entry#*:}"
             [ -n "$udid" ] || continue
-            xcrun simctl boot "$udid"
-            xcrun simctl bootstatus "$udid" -b
+            boot "$udid" || continue
             xcrun simctl install "$udid" "$APP"
             shoot "$udid" "$label-1-voltage" -PokitDemo meter -meter.mode 1
             shoot "$udid" "$label-2-continuity" -PokitDemo meter -meter.mode 7
