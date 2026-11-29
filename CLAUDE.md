@@ -93,8 +93,10 @@ exist on watchOS 10, and read the surrounding code before editing. Swift languag
 - 0.3.2 (build 2611290615, uploaded 2026-11-29) is the code of 0.3.0 built with the 27 SDK,
   numbered to sort above 0.3.1 in TestFlight. Not yet installed by the owner. The next version
   has to be 0.3.3 or higher.
-- `main` has everything up to and including 0.3.0 (PR #2: rename and docs, PR #3: the rest).
-  New work goes on the work branch and reaches `main` when the owner asks for it.
+- `main` has everything up to and including 0.3.2 (PR #2: rename and docs, PR #3: 0.3.0,
+  PR #4: the Xcode 27 toolchain). New work goes on the work branch and reaches `main` when the
+  owner asks for it. The owner may let a PR be merged without review; GitHub refuses an approval
+  from this session because PRs are opened under the owner's account, and `main` needs none.
 - Offered to the owner, not built: a wrist-down timeout that disconnects independently of
   watchOS's "Return to Clock" setting; quick-start complications for more modes.
 - Oscilloscope and data logger are implemented from the documentation and dokit's byte vectors
