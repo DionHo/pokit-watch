@@ -27,7 +27,7 @@ Nothing Apple-specific can be built locally without a Mac. GitHub Actions is the
 
 - `swift test --package-path PokitKit` runs the protocol tests wherever a Swift toolchain exists
   (Linux, macOS, Windows). In a Linux session without one, Docker does it (start `dockerd` if
-  it is not running): `docker run --rm -v "$PWD/PokitKit":/pkg -w /pkg swift:6.2-noble swift test`.
+  it is not running): `docker run --rm -v "$PWD/PokitKit":/pkg -w /pkg swift:6.4-noble swift test`.
   The same image catches syntax errors in the app sources before a CI round trip:
   `swiftc -frontend -parse PokitWatch/**/*.swift PokitWidgets/*.swift` (syntax only, no types).
 - Every push runs `.github/workflows/build.yml`: PokitKit tests, simulator build, unsigned device
@@ -63,8 +63,19 @@ Nothing Apple-specific can be built locally without a Mac. GitHub Actions is the
   all three bundles built with the 27.2 SDKs, no new compiler warnings (the
   `appintentsmetadataprocessor` "Metadata extraction skipped" notice appeared with 26.6 too),
   screenshots from SE 3 40 mm and Series 12 46 mm on watchOS 27.2, and TestFlight build
-  2611290615 uploaded without App Store Connect's SDK warning. GitHub also notes that
-  `actions/upload-artifact@v5` targets Node.js 20 and is forced onto Node.js 24; harmless so far.
+  2611290615 uploaded without App Store Connect's SDK warning.
+- GitHub actions in use: `checkout@v5`, `upload-artifact@v7`, `download-artifact@v8`, all on
+  the Node.js 24 runtime (`runs.using` in their `action.yml`). `upload-artifact@v5` and
+  `download-artifact@v5` declared Node.js 20, which the runners only run forced onto Node.js 24
+  with a deprecation warning; moved on 2026-11-29. Newer majors can be checked with
+  `git ls-remote --tags https://github.com/actions/<name>` and their `action.yml`.
+- Swift: Xcode 27.2 ships Swift 6.4.2; the Linux test job and the local Docker commands use the
+  `swift:6.4-noble` image to match (was 6.2 until 2026-11-29). The app stays in Swift 5 language
+  mode.
+- A commit message containing `[deprecations]` runs an extra job that builds once with the
+  deployment targets raised to the SDK versions and lists every deprecation warning in the run
+  summary. With the real targets (iOS 17, watchOS 10) the compiler hides APIs deprecated in
+  later versions. Use it when the runner moves to a new Xcode.
 
 Because a compile error costs a full CI round trip, keep changes small, stay with APIs that
 exist on watchOS 10, and read the surrounding code before editing. Swift language mode is 5.
@@ -93,8 +104,10 @@ exist on watchOS 10, and read the surrounding code before editing. Swift languag
 - 0.3.2 (build 2611290615, uploaded 2026-11-29) is the code of 0.3.0 built with the 27 SDK,
   numbered to sort above 0.3.1 in TestFlight. Not yet installed by the owner. The next version
   has to be 0.3.3 or higher.
-- `main` has everything up to and including 0.3.0 (PR #2: rename and docs, PR #3: the rest).
-  New work goes on the work branch and reaches `main` when the owner asks for it.
+- `main` has everything up to and including 0.3.2 (PR #2: rename and docs, PR #3: 0.3.0,
+  PR #4: the Xcode 27 toolchain). New work goes on the work branch and reaches `main` when the
+  owner asks for it. The owner may let a PR be merged without review; GitHub refuses an approval
+  from this session because PRs are opened under the owner's account, and `main` needs none.
 - Offered to the owner, not built: a wrist-down timeout that disconnects independently of
   watchOS's "Return to Clock" setting; quick-start complications for more modes.
 - Oscilloscope and data logger are implemented from the documentation and dokit's byte vectors
