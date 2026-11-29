@@ -138,9 +138,11 @@ die vollständigen Logs zusätzlich als Artefakt `testflight-logs` angehängt.
 | `The bundle version must be higher than the previously uploaded version` | Sollte durch den Zeitstempel nicht vorkommen; Workflow einfach neu starten. |
 | Build erscheint nicht in TestFlight | Verarbeitung abwarten; Apple schickt bei Problemen eine E-Mail an die Apple-ID. |
 
-App Store Connect meldet beim Hochladen eine Warnung zur SDK-Version (ab April 2027 wird das
-iOS-27-SDK verlangt). Sie verhindert den Upload nicht; bis dahin muss der Workflow auf ein
-neueres Xcode umgestellt werden.
+Die Workflows bauen auf GitHubs Xcode-27-Image mit dem iOS-/watchOS-27-SDK, das App Store
+Connect ab April 2027 verlangt. Die Zusammenfassung jedes TestFlight-Laufs zeigt, mit welchem
+SDK gebaut wurde, und listet Warnungen, die App Store Connect beim Hochladen zurückgibt. Taucht
+dort wieder eine Warnung zur SDK-Version auf, muss `runs-on` in beiden Workflows auf ein neueres
+Xcode-Image umgestellt werden.
 
 ## Geht es auch ohne Developer Program?
 

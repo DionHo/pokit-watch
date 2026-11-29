@@ -44,10 +44,27 @@ Nothing Apple-specific can be built locally without a Mac. GitHub Actions is the
   Apple Developer secrets, which are set in this repository. It archives unsigned, then signs
   with Apple's cloud-managed certificate during export and uploads; that works (first upload
   2026-11-27). A run takes about 3 minutes, plus Apple's processing before TestFlight offers
-  the build. App Store Connect warns that uploads need the iOS 27 SDK (Xcode 27) from April
-  2027: move the runner image or select the newer Xcode before then. The build number is the
-  UTC time of the run (`yymmddHHMM`), which tells which commit a build in TestFlight came from.
-  Start a run only when the owner asks for it.
+  the build. The build number is the UTC time of the run (`yymmddHHMM`), which tells which
+  commit a build in TestFlight came from. Start a run only when the owner asks for it. The run
+  summary shows the SDKs that went into the archive and any warnings App Store Connect returned
+  with the upload.
+- Toolchain: every job that runs `xcodebuild` (build and TestFlight) runs on GitHub's separate
+  Xcode 27 image, `runs-on: xcode-27` (macOS 27, arm64), and its first step selects the newest
+  stable Xcode there (27.0, 27.1 and 27.2 are installed) and logs it. Reason: App Store Connect
+  requires the iOS 27 SDK for uploads from April 2027 and warned on every upload built with
+  the 26.5 SDK; the `macos-26` image only carries Xcode 26.0–26.6, so selecting a newer Xcode
+  there does not help. The Linux test job stays on `ubuntu-latest`. The deployment targets
+  (iOS 17, watchOS 10) did not change. The build workflow prints `DTSDKName` of all three
+  bundles and warns if one is below 27. On that image every simulator exists once per runtime
+  (watchOS 27.0 and 27.2), and a device of the older runtime can shut down right after booting;
+  the screenshot step therefore picks watches from `simctl list -j`, newest runtime first, and
+  checks that the device is booted, retrying the boot. When GitHub ships a newer Xcode image,
+  move `runs-on` to it in both workflows. Verified 2026-11-29: Xcode 27.2 (27B52) selected,
+  all three bundles built with the 27.2 SDKs, no new compiler warnings (the
+  `appintentsmetadataprocessor` "Metadata extraction skipped" notice appeared with 26.6 too),
+  screenshots from SE 3 40 mm and Series 12 46 mm on watchOS 27.2, and TestFlight build
+  2611290615 uploaded without App Store Connect's SDK warning. GitHub also notes that
+  `actions/upload-artifact@v5` targets Node.js 20 and is forced onto Node.js 24; harmless so far.
 
 Because a compile error costs a full CI round trip, keep changes small, stay with APIs that
 exist on watchOS 10, and read the surrounding code before editing. Swift language mode is 5.
@@ -72,8 +89,10 @@ exist on watchOS 10, and read the surrounding code before editing. Swift languag
   the owner's watch it showed only a black screen once a device was detected. The cause was
   never found (nothing in the diff runs differently on a normal connect, and the simulator
   showed the screens fine). If any of it is wanted again, start over in small steps and have
-  each one tried on the watch. The 0.3.1 build is still listed in TestFlight, so the next
-  version has to be 0.3.2 or higher to sort above it.
+  each one tried on the watch. The 0.3.1 build is still listed in TestFlight.
+- 0.3.2 (build 2611290615, uploaded 2026-11-29) is the code of 0.3.0 built with the 27 SDK,
+  numbered to sort above 0.3.1 in TestFlight. Not yet installed by the owner. The next version
+  has to be 0.3.3 or higher.
 - `main` has everything up to and including 0.3.0 (PR #2: rename and docs, PR #3: the rest).
   New work goes on the work branch and reaches `main` when the owner asks for it.
 - Offered to the owner, not built: a wrist-down timeout that disconnects independently of

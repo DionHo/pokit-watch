@@ -33,7 +33,7 @@ permissions:
 jobs:
   testflight:
     name: Archive, sign, upload
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 45
     env:
       TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
@@ -42,6 +42,18 @@ jobs:
       BUNDLE_ID_OVERRIDE: ${{ vars.APP_BUNDLE_ID }}
     steps:
       - uses: actions/checkout@v5
+
+      # GitHub's Xcode 27 image (label xcode-27, macOS 27, arm64): App Store Connect requires
+      # the iOS 27 SDK for uploads from April 2027, and the macOS 26 image only carries
+      # Xcode 26.x with the 26.5 SDKs. The newest stable Xcode on the image is selected on
+      # purpose (betas and release candidates skipped) and logged.
+      - name: Select the newest Xcode
+        run: |
+          ls -d /Applications/Xcode*.app
+          NEWEST=$(ls -d /Applications/Xcode_*.app 2>/dev/null | grep -E '/Xcode_[0-9]+(\.[0-9]+)*\.app$' | sort -V | tail -1)
+          if [ -n "$NEWEST" ]; then sudo xcode-select -s "$NEWEST/Contents/Developer"; fi
+          xcodebuild -version
+          xcodebuild -showsdks | grep -iE "watch|iphone" || true
 
       - name: Check secrets and install the API key
         env:
@@ -72,7 +84,6 @@ jobs:
 
       - name: Generate Xcode project
         run: |
-          xcodebuild -version
           brew install xcodegen
           xcodegen generate
 
@@ -101,6 +112,13 @@ jobs:
             "${EXTRA[@]}" \
             | tee "$RUNNER_TEMP/archive.log" | grep -E "error|warning:|failed|FAILED|SUCCEEDED" || true
           grep -q "ARCHIVE SUCCEEDED" "$RUNNER_TEMP/archive.log"
+          # The SDKs that went into the upload, for the log and the summary.
+          APP="$RUNNER_TEMP/PokitWatch.xcarchive/Products/Applications/Wristmeter.app"
+          PHONE_SDK=$(/usr/libexec/PlistBuddy -c "Print :DTSDKName" "$APP/Info.plist")
+          WATCH_SDK=$(/usr/libexec/PlistBuddy -c "Print :DTSDKName" "$APP/Watch/WristmeterWatch.app/Info.plist")
+          XCODE=$(/usr/libexec/PlistBuddy -c "Print :DTXcode" "$APP/Info.plist")
+          echo "Built with $PHONE_SDK / $WATCH_SDK (Xcode $XCODE)"
+          echo "BUILT_WITH=$PHONE_SDK / $WATCH_SDK (DTXcode $XCODE)" >> "$GITHUB_ENV"
 
       - name: Sign and export
         env:
@@ -151,10 +169,17 @@ jobs:
         run: |
           {
             echo "### Wristmeter build $BUILD_NUMBER"
+            echo "Built with $BUILT_WITH."
             if [ "$UPLOAD" = "true" ]; then
               echo "Uploaded to App Store Connect. Processing takes 5–30 minutes; after that the build shows up in TestFlight."
             else
               echo "Signing worked. Nothing was uploaded (upload was switched off)."
+            fi
+            # Warnings App Store Connect returns with the upload, such as the SDK version issue.
+            if grep -q "App Store Connect Warning" "$RUNNER_TEMP/export.log"; then
+              echo ""
+              echo "App Store Connect warnings:"
+              grep "App Store Connect Warning" "$RUNNER_TEMP/export.log" | sed 's/^/- /'
             fi
           } >> "$GITHUB_STEP_SUMMARY"
 
