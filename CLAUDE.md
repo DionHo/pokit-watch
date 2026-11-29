@@ -105,7 +105,8 @@ exist on watchOS 10, and read the surrounding code before editing. Swift languag
   numbered to sort above 0.3.1 in TestFlight. Not yet installed by the owner. The next version
   has to be 0.3.3 or higher.
 - `main` has everything up to and including 0.3.2 (PR #2: rename and docs, PR #3: 0.3.0,
-  PR #4: the Xcode 27 toolchain). New work goes on the work branch and reaches `main` when the
+  PR #4: the Xcode 27 toolchain, PR #5: Node.js 24 actions, Swift 6.4 on Linux, deprecation
+  check). New work goes on the work branch and reaches `main` when the
   owner asks for it. The owner may let a PR be merged without review; GitHub refuses an approval
   from this session because PRs are opened under the owner's account, and `main` needs none.
 - Offered to the owner, not built: a wrist-down timeout that disconnects independently of
