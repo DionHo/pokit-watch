@@ -172,7 +172,9 @@ exist on watchOS 10, and read the surrounding code before editing. Swift languag
   series" (`MeasurementLog.dropSeries`). The owner may still ask for an explicit confirmation
   screen after each dictation. 0.6.3: board names with digits ("M5StickS3", "ESP32") are not
   points; points without a comma only join when they share their letters.
-- Boards (0.7.0, owner's choices on 2026-11-30): the first label of a session names the board
+- Boards (0.7.0, TestFlight build 2611301804, not yet tried on a device; owner's choices on
+  2026-11-30; 0.6.3 was never uploaded, its run was cancelled in favour of 0.7.0): the first
+  label of a session names the board
   (`RecordedLabel.isBoard`, set in `MeasurementLog.addLabel`), unless it names a series itself
   (then the session has none; guards against a forgotten board). It applies to that session
   only and goes in front of every value name ("M5StickS3 G1") on the watch's list, the
