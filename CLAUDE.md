@@ -143,7 +143,8 @@ exist on watchOS 10, and read the surrounding code before editing. Swift languag
   - Saving stops when the app leaves the screen (background, not wrist-down). A label after
     more than 30 minutes without activity starts a new session. Sessions are named, cleaned
     up or deleted on the iPhone, not on the watch.
-  - Step 3 (0.6.0, built while the owner tested 0.5.0, at their request): editing on the
+  - Step 3 (0.6.0, TestFlight build 2611301409, not yet tried on a device; built while the
+    owner tested 0.5.0, at their request): editing on the
     iPhone. `ReceivedLog` keeps `SessionEdits` per session apart from the received data
     (title, names by value ID, removed value IDs) plus tombstones for deleted sessions, so a
     resend from the watch replaces the session without losing edits or reviving deletions.
