@@ -84,6 +84,39 @@ final class ReceivedLogTests: XCTestCase {
         XCTAssertEqual(log.title(of: session.id), "Board rev B")
     }
 
+    func testBoardInFrontOfEveryName() throws {
+        var watch = MeasurementLog()
+        let board = watch.addLabel("M5StickS3", at: start)
+        XCTAssertTrue(board.isBoard)
+        let inputs = watch.addLabel("G1 bis G2", at: start.addingTimeInterval(10))
+        for index in 0..<2 {
+            watch.addValue(RecordedValue(
+                time: start.addingTimeInterval(20 + Double(index)), labelID: inputs.id, mode: .dcVoltage,
+                value: 3.3, unit: "V", text: "3.300 V"
+            ))
+        }
+        var log = ReceivedLog()
+        let session = watch.sessions[0]
+        log.upsert(session)
+        let first = session.values[0]
+        XCTAssertEqual(log.board(of: session.id), "M5StickS3")
+        XCTAssertEqual(log.displayName(of: first, in: session.id)?.text, "M5StickS3 G1")
+        // Names edited on the iPhone get the board too; editing shows the name without it.
+        log.setName("SDA", forValue: first.id, inSession: session.id)
+        XCTAssertEqual(log.displayName(of: first, in: session.id)?.text, "M5StickS3 SDA")
+        XCTAssertEqual(log.name(of: first, in: session.id)?.text, "SDA")
+
+        // A misheard board is corrected once, and every name follows.
+        log.renameBoard(session.id, to: "M5StickC")
+        XCTAssertEqual(log.displayName(of: session.values[1], in: session.id)?.text, "M5StickC G2")
+        let csv = CSVExport.make(log, sessionIDs: [session.id], decimalSeparator: ".", timeZone: utc)
+        XCTAssertTrue(csv.contains(",M5StickC SDA,3.3,"), csv)
+        // Empty: no board at all.
+        log.renameBoard(session.id, to: " ")
+        XCTAssertNil(log.board(of: session.id))
+        XCTAssertEqual(log.displayName(of: first, in: session.id)?.text, "SDA")
+    }
+
     func testDeletedSessionStaysDeleted() {
         var (log, session) = received()
         log.renameSession(session.id, to: "X")

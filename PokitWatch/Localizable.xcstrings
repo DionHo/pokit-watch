@@ -901,12 +901,12 @@
         }
       }
     },
-    "Tap the microphone on the measuring screen and say what you measure next. Steady readings are saved under it until you leave the app. Press and hold the value to save it at once.": {
+    "Tap the microphone on the measuring screen and say what you measure next. Steady readings are saved under it until you leave the app. Press and hold the value to save it at once. The first label of a session names the board; it goes in front of the names.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tippe auf dem Messbildschirm auf das Mikrofon und sag, was du als Nächstes misst. Stabile Messwerte werden darunter gespeichert, bis du die App verlässt. Halte den Wert gedrückt, um ihn sofort zu speichern."
+            "value": "Tippe auf dem Messbildschirm auf das Mikrofon und sag, was du als Nächstes misst. Stabile Messwerte werden darunter gespeichert, bis du die App verlässt. Halte den Wert gedrückt, um ihn sofort zu speichern. Die erste Bezeichnung einer Sitzung benennt das Board; es steht vor den Namen."
           }
         }
       }

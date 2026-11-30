@@ -186,6 +186,36 @@ final class MeasurementLogTests: XCTestCase {
         XCTAssertNil(log.addValue(value(2, label: label, after: 2))?.provisionalName)
     }
 
+    func testFirstLabelOfASessionNamesTheBoard() {
+        var log = MeasurementLog()
+        let board = log.addLabel("M5StickS3", at: start)
+        let points = log.addLabel("G1 bis G3", at: start.addingTimeInterval(10))
+        let more = log.addLabel("VCC", at: start.addingTimeInterval(20))
+        XCTAssertTrue(board.isBoard)
+        XCTAssertFalse(points.isBoard)
+        XCTAssertFalse(more.isBoard)
+        XCTAssertEqual(log.sessions[0].board, "M5StickS3")
+        XCTAssertEqual(RecordedSession.name("G1", onBoard: log.sessions[0].board), "M5StickS3 G1")
+
+        // A label that names a series is never the board, even as the first one.
+        var forgot = MeasurementLog()
+        XCTAssertFalse(forgot.addLabel("G1 bis G3", at: start).isBoard)
+        XCTAssertNil(forgot.sessions[0].board)
+        XCTAssertEqual(RecordedSession.name("G1", onBoard: nil), "G1")
+
+        // Only for that session: after a pause the next first label names the next board.
+        let later = log.addLabel("presenter-board", at: start.addingTimeInterval(20 + 31 * 60))
+        XCTAssertTrue(later.isBoard)
+        XCTAssertEqual(log.sessions.map(\.board), ["M5StickS3", "presenter-board"])
+    }
+
+    func testLabelsFromBeforeBoardsStillLoad() throws {
+        let old = #"{"id":"3F2504E0-4F89-11D3-9A0C-0305E82C3301","time":800000000,"text":"VCC","seriesNames":[]}"#
+        let label = try JSONDecoder().decode(RecordedLabel.self, from: Data(old.utf8))
+        XCTAssertFalse(label.isBoard)
+        XCTAssertEqual(label.text, "VCC")
+    }
+
     func testRemovingAValue() throws {
         var log = MeasurementLog()
         let label = log.addLabel("G1 to G2", at: start)

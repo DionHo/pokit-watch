@@ -55,6 +55,11 @@ final class PhoneStore: NSObject, ObservableObject, WCSessionDelegate {
         save()
     }
 
+    func renameBoard(_ id: UUID, to board: String) {
+        log.renameBoard(id, to: board)
+        save()
+    }
+
     func setName(_ name: String, forValue valueID: UUID, inSession sessionID: UUID) {
         log.setName(name, forValue: valueID, inSession: sessionID)
         save()
@@ -135,6 +140,8 @@ final class PhoneStore: NSObject, ObservableObject, WCSessionDelegate {
     private func loadDemo() {
         let start = Date().addingTimeInterval(-3 * 3600)
         var watch = MeasurementLog()
+        // The first label of a session names the board.
+        watch.addLabel("M5StickS3", at: start.addingTimeInterval(-30), device: "PokitPro")
         let supply = watch.addLabel("Supply VCC", at: start, device: "PokitPro")
         watch.addValue(RecordedValue(
             time: start.addingTimeInterval(20), labelID: supply.id, mode: .dcVoltage,

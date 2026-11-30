@@ -215,6 +215,8 @@ final class Recorder: ObservableObject {
     func loadDemo(device: String?) {
         let now = Date()
         var demo = MeasurementLog()
+        // The first label of a session names the board.
+        demo.addLabel("M5StickS3", at: now.addingTimeInterval(-300), device: device)
         let supply = demo.addLabel("Supply VCC", at: now.addingTimeInterval(-240), device: device)
         demo.addValue(RecordedValue(
             time: now.addingTimeInterval(-230), labelID: supply.id, mode: .dcVoltage,

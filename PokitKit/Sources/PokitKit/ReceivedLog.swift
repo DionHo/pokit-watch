@@ -4,6 +4,8 @@ import Foundation
 /// the watch sends a session again after every change, and that copy replaces the old one.
 public struct SessionEdits: Codable, Equatable, Sendable {
     public var title: String?
+    /// The board as corrected on the iPhone; empty for "no board". `nil` keeps the dictated one.
+    public var board: String?
     /// Names given on the iPhone, by value ID. They take the place of the watch's guess.
     public var valueNames: [UUID: String] = [:]
     /// Values removed on the iPhone (falsely detected ones). They stay in the session as
@@ -76,7 +78,21 @@ public struct ReceivedLog: Codable, Equatable, Sendable {
         return session.values.filter { !removed.contains($0.id) }
     }
 
-    /// The name given on the iPhone (`confirmed`) or else the watch's guess.
+    /// The session's board: as corrected on the iPhone, or else as dictated.
+    public func board(of sessionID: UUID) -> String? {
+        if let corrected = edits[sessionID]?.board {
+            return corrected.isEmpty ? nil : corrected
+        }
+        return session(id: sessionID)?.board
+    }
+
+    /// The name with the board in front ("M5StickS3 G1"), as shown and exported.
+    public func displayName(of value: RecordedValue, in sessionID: UUID) -> (text: String, confirmed: Bool)? {
+        guard let name = name(of: value, in: sessionID) else { return nil }
+        return (RecordedSession.name(name.text, onBoard: board(of: sessionID)), name.confirmed)
+    }
+
+    /// The name given on the iPhone (`confirmed`) or else the watch's guess, without the board.
     public func name(of value: RecordedValue, in sessionID: UUID) -> (text: String, confirmed: Bool)? {
         if let given = edits[sessionID]?.valueNames[value.id] {
             return (given, true)
@@ -90,6 +106,11 @@ public struct ReceivedLog: Codable, Equatable, Sendable {
     public mutating func renameSession(_ sessionID: UUID, to title: String) {
         let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
         edits[sessionID, default: SessionEdits()].title = trimmed.isEmpty ? nil : trimmed
+    }
+
+    /// An empty board name means the session has no board.
+    public mutating func renameBoard(_ sessionID: UUID, to board: String) {
+        edits[sessionID, default: SessionEdits()].board = board.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     /// An empty name goes back to the watch's guess.
@@ -164,7 +185,7 @@ public enum CSVExport {
                         title,
                         started,
                         label.text,
-                        log.name(of: value, in: id)?.text ?? "",
+                        log.displayName(of: value, in: id)?.text ?? "",
                         number,
                         value.unit,
                         value.text,

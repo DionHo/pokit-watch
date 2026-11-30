@@ -22,7 +22,7 @@ struct SessionListView: View {
                             NavigationLink(value: session.id) {
                                 SessionRow(
                                     session: session,
-                                    title: store.log.title(of: session.id),
+                                    title: store.log.title(of: session.id) ?? store.log.board(of: session.id),
                                     valueCount: store.log.values(in: session).count
                                 )
                             }
@@ -133,6 +133,7 @@ struct SessionDetailView: View {
 
     private enum Editing: Equatable {
         case session
+        case board
         case label(UUID)
         case value(UUID)
     }
@@ -157,7 +158,7 @@ struct SessionDetailView: View {
                                     draft = store.log.name(of: value, in: sessionID)?.text ?? ""
                                     editing = .value(value.id)
                                 } label: {
-                                    ValueRow(value: value, name: store.log.name(of: value, in: sessionID))
+                                    ValueRow(value: value, name: store.log.displayName(of: value, in: sessionID))
                                 }
                                 .buttonStyle(.plain)
                                 .swipeActions {
@@ -170,15 +171,22 @@ struct SessionDetailView: View {
                                 }
                             }
                         } header: {
-                            LabelHeader(label: label) {
-                                draft = suggestedNames(for: label)
-                                editing = .label(label.id)
+                            if label.isBoard {
+                                BoardHeader(label: label, board: store.log.board(of: sessionID)) {
+                                    draft = store.log.board(of: sessionID) ?? ""
+                                    editing = .board
+                                }
+                            } else {
+                                LabelHeader(label: label) {
+                                    draft = suggestedNames(for: label)
+                                    editing = .label(label.id)
+                                }
                             }
                         }
                     }
                     Section {
                     } footer: {
-                        Text("Grey names are the watch's guesses. Tap a value to name it, swipe it to remove it. “Name values” names all values of a label at once.")
+                        Text("Grey names are the watch's guesses. Tap a value to name it, swipe it to remove it. “Name values” names all values of a label at once. The board, the first label of a session, goes in front of every name.")
                     }
                 }
                 .navigationTitle(title(of: session))
@@ -233,7 +241,7 @@ struct SessionDetailView: View {
     }
 
     private func title(of session: RecordedSession) -> Text {
-        if let title = store.log.title(of: session.id) {
+        if let title = store.log.title(of: session.id) ?? store.log.board(of: session.id) {
             return Text(verbatim: title)
         }
         return Text(session.start ?? Date(), format: .dateTime.day().month().hour().minute())
@@ -248,6 +256,7 @@ struct SessionDetailView: View {
     private var alertTitle: LocalizedStringKey {
         switch editing {
         case .session: return "Rename session"
+        case .board: return "Name the board"
         case .label: return "Name values"
         case .value, nil: return "Name value"
         }
@@ -256,6 +265,7 @@ struct SessionDetailView: View {
     private var alertMessage: LocalizedStringKey {
         switch editing {
         case .session: return "Leave empty to show the date."
+        case .board: return "Put in front of every name in this session. Leave empty for no board."
         case .label: return "Names for the values in order, e.g. “G1 to G5”. A single name is given to every value."
         case .value, nil: return "Leave empty to use the watch's guess."
         }
@@ -265,6 +275,8 @@ struct SessionDetailView: View {
         switch editing {
         case .session:
             store.renameSession(sessionID, to: draft)
+        case .board:
+            store.renameBoard(sessionID, to: draft)
         case .label(let id):
             store.nameValues(ofLabel: id, inSession: sessionID, from: draft)
         case .value(let id):
@@ -273,6 +285,42 @@ struct SessionDetailView: View {
             break
         }
         editing = nil
+    }
+}
+
+/// The first label of a session: the board the points belong to, correctable here.
+private struct BoardHeader: View {
+    let label: RecordedLabel
+    /// As corrected on the iPhone, or as dictated; `nil` when the board was removed.
+    let board: String?
+    let rename: () -> Void
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline) {
+            VStack(alignment: .leading, spacing: 2) {
+                Label {
+                    Text(verbatim: board ?? "—")
+                } icon: {
+                    Image(systemName: "cpu")
+                }
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.primary)
+                HStack(spacing: 4) {
+                    Text("Board")
+                    if board != label.text {
+                        // What was dictated stays visible next to the correction.
+                        Text("· dictated: \(label.text)")
+                    }
+                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 8)
+            Button("Change", action: rename)
+                .font(.caption)
+                .buttonStyle(.borderless)
+        }
+        .textCase(nil)
     }
 }
 

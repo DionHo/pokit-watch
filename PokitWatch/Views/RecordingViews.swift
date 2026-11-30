@@ -30,7 +30,8 @@ struct ActiveLabelLine: View {
 
     var body: some View {
         HStack(spacing: 3) {
-            Image(systemName: "mic.fill")
+            // A chip for the board label, the microphone for points.
+            Image(systemName: label.isBoard ? "cpu" : "mic.fill")
                 .foregroundStyle(.red)
             Text(verbatim: headline)
                 .lineLimit(1)
@@ -111,7 +112,7 @@ struct RecordingsView: View {
             ForEach(Array(recorder.sessions.reversed())) { session in
                 Section {
                     ForEach(session.labels) { label in
-                        LabelRow(label: label, values: session.values(for: label.id))
+                        LabelRow(label: label, values: session.values(for: label.id), board: session.board)
                     }
                 } header: {
                     VStack(alignment: .leading, spacing: 1) {
@@ -131,7 +132,7 @@ struct RecordingsView: View {
             Section {
                 EmptyView()
             } footer: {
-                Text("Tap the microphone on the measuring screen and say what you measure next. Steady readings are saved under it until you leave the app. Press and hold the value to save it at once.")
+                Text("Tap the microphone on the measuring screen and say what you measure next. Steady readings are saved under it until you leave the app. Press and hold the value to save it at once. The first label of a session names the board; it goes in front of the names.")
             }
         }
         // Short: a longer title scrolls in the top bar.
@@ -142,14 +143,20 @@ struct RecordingsView: View {
 private struct LabelRow: View {
     let label: RecordedLabel
     let values: [RecordedValue]
+    let board: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text(verbatim: label.text)
-                .font(.headline)
+            HStack(spacing: 4) {
+                if label.isBoard {
+                    Image(systemName: "cpu")
+                }
+                Text(verbatim: label.text)
+            }
+            .font(.headline)
             ForEach(values) { value in
                 HStack(spacing: 4) {
-                    Text(verbatim: value.provisionalName ?? "–")
+                    Text(verbatim: value.provisionalName.map { RecordedSession.name($0, onBoard: board) } ?? "–")
                         .foregroundStyle(.secondary)
                     if value.manual {
                         Image(systemName: "hand.tap")

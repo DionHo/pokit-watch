@@ -51,12 +51,32 @@
         }
       }
     },
+    "Board": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Board"
+          }
+        }
+      }
+    },
     "Cancel": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Abbrechen"
+          }
+        }
+      }
+    },
+    "Change": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ändern"
           }
         }
       }
@@ -91,12 +111,12 @@
         }
       }
     },
-    "Grey names are the watch's guesses. Tap a value to name it, swipe it to remove it. “Name values” names all values of a label at once.": {
+    "Grey names are the watch's guesses. Tap a value to name it, swipe it to remove it. “Name values” names all values of a label at once. The board, the first label of a session, goes in front of every name.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Graue Namen sind Vorschläge der Uhr. Tippe auf einen Wert, um ihn zu benennen, wische ihn weg, um ihn zu entfernen. „Werte benennen“ benennt alle Werte einer Bezeichnung auf einmal."
+            "value": "Graue Namen sind Vorschläge der Uhr. Tippe auf einen Wert, um ihn zu benennen, wische ihn weg, um ihn zu entfernen. „Werte benennen“ benennt alle Werte einer Bezeichnung auf einmal. Das Board, die erste Bezeichnung einer Sitzung, steht vor jedem Namen."
           }
         }
       }
@@ -127,6 +147,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Name"
+          }
+        }
+      }
+    },
+    "Name the board": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Board benennen"
           }
         }
       }
@@ -217,6 +247,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wähle das Messgerät aus der Liste. Die Uhr merkt es sich und verbindet sich beim nächsten Mal von selbst."
+          }
+        }
+      }
+    },
+    "Put in front of every name in this session. Leave empty for no board.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steht vor jedem Namen dieser Sitzung. Leer lassen für kein Board."
           }
         }
       }
@@ -337,6 +377,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wristmeter"
+          }
+        }
+      }
+    },
+    "· dictated: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "· diktiert: %@"
           }
         }
       }

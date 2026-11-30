@@ -14,12 +14,30 @@ public struct RecordedLabel: Codable, Equatable, Identifiable, Sendable {
     /// Names of a series found in the text ("G1 to G5" gives G1…G5), empty if there is none.
     /// The watch uses them to name values provisionally and to know when a series is done.
     public var seriesNames: [String]
+    /// The label names the board the session is about ("M5StickS3"), not points on it. The
+    /// owner's rule: the first label of a session, unless it names a series itself.
+    public var isBoard: Bool
 
-    public init(id: UUID = UUID(), time: Date, text: String, seriesNames: [String]? = nil) {
+    public init(id: UUID = UUID(), time: Date, text: String, seriesNames: [String]? = nil, isBoard: Bool = false) {
         self.id = id
         self.time = time
         self.text = text
         self.seriesNames = seriesNames ?? SeriesLabel.names(in: text)
+        self.isBoard = isBoard
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, time, text, seriesNames, isBoard
+    }
+
+    // Labels recorded before boards existed have no `isBoard`.
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(UUID.self, forKey: .id)
+        time = try container.decode(Date.self, forKey: .time)
+        text = try container.decode(String.self, forKey: .text)
+        seriesNames = try container.decodeIfPresent([String].self, forKey: .seriesNames) ?? []
+        isBoard = try container.decodeIfPresent(Bool.self, forKey: .isBoard) ?? false
     }
 
     /// How many values the series asks for, if the label names one.
@@ -106,6 +124,17 @@ public struct RecordedSession: Codable, Equatable, Identifiable, Sendable {
     public func values(for labelID: UUID) -> [RecordedValue] {
         values.filter { $0.labelID == labelID }
     }
+
+    /// The board as dictated, if the session has one.
+    public var board: String? {
+        labels.first(where: \.isBoard)?.text
+    }
+
+    /// `M5StickS3 G1`: a value's name with the session's board in front.
+    public static func name(_ name: String, onBoard board: String?) -> String {
+        guard let board, !board.isEmpty else { return name }
+        return "\(board) \(name)"
+    }
 }
 
 /// Everything recorded on the watch, as it is stored there.
@@ -120,11 +149,14 @@ public struct MeasurementLog: Codable, Equatable, Sendable {
 
     public init() {}
 
-    /// Adds a label, to the latest session or, after a pause, to a new one.
+    /// Adds a label, to the latest session or, after a pause, to a new one. The first label of
+    /// a new session names the board, unless it names a series ("G1 bis G5" is a measuring
+    /// label even when the board was forgotten).
     @discardableResult
     public mutating func addLabel(_ text: String, at time: Date, device: String? = nil) -> RecordedLabel {
-        let label = RecordedLabel(time: time, text: text)
         let continues = sessions.last?.lastActivity.map { time.timeIntervalSince($0) <= MeasurementLog.sessionGap } ?? false
+        var label = RecordedLabel(time: time, text: text)
+        label.isBoard = !continues && label.seriesNames.isEmpty
         if continues {
             sessions[sessions.count - 1].labels.append(label)
             if sessions[sessions.count - 1].device == nil {
