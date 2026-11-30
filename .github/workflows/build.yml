@@ -133,7 +133,7 @@ jobs:
 
       # The simulator has no Bluetooth, so the app runs against its built-in demo meter.
       # This is the only place the UI gets rendered without a real watch.
-      - name: Screenshots from the watch simulator
+      - name: Screenshots from the simulators
         continue-on-error: true
         timeout-minutes: 15
         run: |
@@ -206,6 +206,41 @@ jobs:
             shoot "$udid" "$label-12-saved-de" -PokitDemo pro -PokitDemoScreen saved -AppleLanguages "(de)"
             xcrun simctl shutdown "$udid"
           done
+
+          # The iPhone app with example sessions (-PhoneDemo), on an iPhone of the newest
+          # iOS runtime.
+          PHONE_APP="$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/Wristmeter.app"
+          PHONE_BUNDLE=io.github.dionho.pokitwatch
+          PHONE=$(python3 - <<'PY'
+          import json, re, subprocess, sys
+          data = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "devices", "available", "-j"]))
+          runtimes = []
+          for runtime, devices in data["devices"].items():
+              m = re.search(r"SimRuntime\.iOS-(\d+)-(\d+)", runtime)
+              if m:
+                  runtimes.append(((int(m.group(1)), int(m.group(2))), devices))
+          runtimes.sort(key=lambda r: r[0], reverse=True)
+          for version, devices in runtimes:
+              for pattern in [r"^iPhone 17 Pro$", r"^iPhone 18 Pro$", r"^iPhone 1[78]$", r"^iPhone"]:
+                  for d in devices:
+                      if re.search(pattern, d["name"]):
+                          print(d["udid"])
+                          print("Picked %s, iOS %d.%d" % (d["name"], *version), file=sys.stderr)
+                          sys.exit(0)
+          PY
+          )
+          if [ -n "$PHONE" ] && boot "$PHONE"; then
+            xcrun simctl status_bar "$PHONE" override --time "9:41" --batteryState charged --batteryLevel 100 || true
+            xcrun simctl install "$PHONE" "$PHONE_APP"
+            for shot in "phone-1-sessions:list:en" "phone-2-session-de:detail:de"; do
+              IFS=: read -r name screen language <<< "$shot"
+              xcrun simctl terminate "$PHONE" "$PHONE_BUNDLE" 2>/dev/null || true
+              xcrun simctl launch "$PHONE" "$PHONE_BUNDLE" -PhoneDemo "$screen" -AppleLanguages "($language)"
+              sleep 8
+              xcrun simctl io "$PHONE" screenshot "$OUT/$name.png"
+            done
+            xcrun simctl shutdown "$PHONE"
+          fi
           ls -la "$OUT"
 
       - name: Upload screenshots

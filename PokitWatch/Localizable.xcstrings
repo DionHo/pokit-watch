@@ -571,6 +571,16 @@
         }
       }
     },
+    "Not on iPhone yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch nicht auf dem iPhone"
+          }
+        }
+      }
+    },
     "Not supported": {
       "localizations": {
         "de": {
@@ -617,6 +627,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Batteriebetrieb"
+          }
+        }
+      }
+    },
+    "On iPhone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf dem iPhone"
           }
         }
       }

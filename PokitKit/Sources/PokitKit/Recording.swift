@@ -185,18 +185,22 @@ public enum SeriesLabel {
         let whole = NSRange(location: 0, length: nsText.length)
         for match in seriesPattern.matches(in: normalized, range: whole) {
             // Groups: 1 short prefix followed by a space, 2 prefix written together,
-            // 3 first number, 4/5 the same for the second item, 6 second number.
+            // 3 first number, 4 the word or dash between, 5/6 the second item's prefix,
+            // 7 second number.
             func group(_ number: Int) -> String? {
                 let range = match.range(at: number)
                 return range.location == NSNotFound ? nil : nsText.substring(with: range)
             }
             let spaced = group(1)
             let prefix = spaced ?? group(2) ?? ""
-            let otherPrefix = group(4) ?? group(5) ?? ""
-            guard let firstText = group(3), let lastText = group(6),
+            let otherPrefix = group(5) ?? group(6) ?? ""
+            guard let firstText = group(3), let lastText = group(7),
                   let first = Int(firstText), let last = Int(lastText) else { continue }
             // "A1 to B5" is not a series; "G1 to 5" and "G1 to G5" are.
             guard otherPrefix.isEmpty || otherPrefix.lowercased() == prefix.lowercased() else { continue }
+            // Dictation hears "to" as "2" ("G1 2G5"). That only counts when both items carry
+            // the same letters; "1 2 5" is three numbers.
+            if group(4) == "2", prefix.isEmpty || otherPrefix.isEmpty { continue }
             let count = abs(last - first) + 1
             guard count >= 2, count <= maximumCount else { continue }
             let step = last >= first ? 1 : -1
@@ -208,11 +212,11 @@ public enum SeriesLabel {
 
     /// One or more letters (up to three when separated by a space, as in "G 1" or "Pin 3"),
     /// a number, a word or dash for "to", and the same again. Numbers inside decimals such as
-    /// "3.3-5" do not count.
+    /// "3.3-5" do not count. "2" stands for a misheard "to" when letters follow it.
     private static let seriesPattern: NSRegularExpression = {
         let item = #"(?:(\p{L}{1,3})\s|(\p{L}{0,6}))(\d{1,3})"#
         let otherItem = #"(?:(\p{L}{1,3})\s|(\p{L}{0,6}))(\d{1,3})"#
-        let to = #"\s*(?:to|bis|through|thru|till|until|-|–|—)\s*"#
+        let to = #"\s*(to|too|bis|through|thru|till|until|-|–|—|2(?=\s?\p{L}))\s*"#
         let pattern = #"(?<![\p{L}\p{N}.,])"# + item + to + otherItem + #"(?![\p{N}]|[.,]\d)"#
         // The pattern is constant; failing to compile it is a programming error caught by the tests.
         return try! NSRegularExpression(pattern: pattern, options: [.caseInsensitive])

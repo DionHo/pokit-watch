@@ -1,6 +1,86 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%lld values": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld value"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld values"
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Wert"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Werte"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "About": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Info"
+          }
+        }
+      }
+    },
+    "No measurements yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Messwerte"
+          }
+        }
+      }
+    },
+    "No values": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Werte"
+          }
+        }
+      }
+    },
+    "On the watch, tap the microphone on the measuring screen and say what you measure. The saved values appear here once the watch has sent them.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippe auf der Uhr auf dem Messbildschirm auf das Mikrofon und sag, was du misst. Die gespeicherten Werte erscheinen hier, sobald die Uhr sie gesendet hat."
+          }
+        }
+      }
+    },
     "Open the Watch app on this iPhone and install “Wristmeter” under Available Apps if it is not on your watch yet.": {
       "localizations": {
         "de": {
@@ -17,6 +97,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wähle das Messgerät aus der Liste. Die Uhr merkt es sich und verbindet sich beim nächsten Mal von selbst."
+          }
+        }
+      }
+    },
+    "Session not found": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sitzung nicht gefunden"
           }
         }
       }

@@ -7,8 +7,8 @@ import WatchKit
 ///
 /// Saving is on while there is an active label. Steady readings are saved by themselves
 /// (`StableReadingDetector`); the Pokit Pro's button and a long press on the value save the
-/// current reading at once. Leaving the app ends saving. The log is kept in a file; sending
-/// it to the iPhone comes later.
+/// current reading at once. Leaving the app ends saving. The log is kept in a file, and
+/// every change to a session is sent to the iPhone (`PhoneLink`).
 final class Recorder: ObservableObject {
     /// The label new values go under. `nil` while nothing is being saved.
     @Published private(set) var activeLabel: RecordedLabel?
@@ -18,6 +18,10 @@ final class Recorder: ObservableObject {
     @Published var asksForNextLabel = false
     /// Everything recorded, oldest session first.
     @Published private(set) var sessions: [RecordedSession] = []
+    /// Sessions whose current state has not been confirmed as delivered to the iPhone.
+    @Published private(set) var unsentSessionIDs: Set<UUID> = []
+    /// Whether the list should say which sessions are on the iPhone.
+    private(set) var showsPhoneStatus: Bool
 
     private var log = MeasurementLog()
     private var detector = StableReadingDetector()
@@ -25,6 +29,7 @@ final class Recorder: ObservableObject {
     /// reading, and nothing on screen depends on it.
     private var latest: Sample?
     private let fileURL: URL?
+    private let phoneLink: PhoneLink?
 
     private struct Sample {
         var value: Double
@@ -34,8 +39,20 @@ final class Recorder: ObservableObject {
 
     /// - Parameter persistent: `false` keeps everything in memory (simulator demo mode).
     init(persistent: Bool = true) {
-        fileURL = persistent ? Recorder.makeFileURL() : nil
-        load()
+        let url = persistent ? Recorder.makeFileURL() : nil
+        let stored = url.flatMap(Recorder.read) ?? MeasurementLog()
+        fileURL = url
+        log = stored
+        phoneLink = persistent ? PhoneLink(existingSessions: stored.sessions) : nil
+        showsPhoneStatus = persistent
+        sessions = stored.sessions
+        unsentSessionIDs = phoneLink?.unsent ?? []
+        phoneLink?.sessionsProvider = { [weak self] in
+            self?.log.sessions ?? []
+        }
+        phoneLink?.onUnsentChange = { [weak self] ids in
+            self?.unsentSessionIDs = ids
+        }
     }
 
     var isRecording: Bool {
@@ -50,12 +67,14 @@ final class Recorder: ObservableObject {
         guard !trimmed.isEmpty else { return }
         // The detector is not reset: if the probes still sit on the point saved last, that
         // point must not be saved again under the new label.
-        activeLabel = log.addLabel(trimmed, at: Date(), device: device)
+        let label = log.addLabel(trimmed, at: Date(), device: device)
+        activeLabel = label
         activeValues = []
         asksForNextLabel = false
         latest = nil
         sessions = log.sessions
         save()
+        sendSession(containing: label.id)
     }
 
     func stop() {
@@ -73,6 +92,7 @@ final class Recorder: ObservableObject {
         asksForNextLabel = false
         sessions = log.sessions
         save()
+        sendSession(containing: last.labelID)
     }
 
     /// Saves the current reading right away. Returns `false` if there is no label or no
@@ -135,6 +155,7 @@ final class Recorder: ObservableObject {
         activeValues.append(stored)
         sessions = log.sessions
         save()
+        sendSession(containing: label.id)
         if let expected = label.expectedCount, activeValues.count == expected {
             WKInterfaceDevice.current().play(.notification)
             asksForNextLabel = true
@@ -154,13 +175,16 @@ final class Recorder: ObservableObject {
         return folder.appendingPathComponent("measurement-log.json")
     }
 
-    private func load() {
-        guard let fileURL, let data = try? Data(contentsOf: fileURL),
-              let stored = try? JSONDecoder().decode(MeasurementLog.self, from: data) else {
+    private static func read(from url: URL) -> MeasurementLog? {
+        guard let data = try? Data(contentsOf: url) else { return nil }
+        return try? JSONDecoder().decode(MeasurementLog.self, from: data)
+    }
+
+    private func sendSession(containing labelID: UUID) {
+        guard let session = log.sessions.last(where: { session in session.labels.contains { $0.id == labelID } }) else {
             return
         }
-        log = stored
-        sessions = stored.sessions
+        phoneLink?.sessionChanged(session)
     }
 
     private func save() {
@@ -192,5 +216,8 @@ final class Recorder: ObservableObject {
         sessions = demo.sessions
         activeLabel = inputs
         activeValues = [first, second].compactMap { $0 }
+        // The list shows the "not yet on the iPhone" state.
+        showsPhoneStatus = true
+        unsentSessionIDs = Set(demo.sessions.map(\.id))
     }
 }

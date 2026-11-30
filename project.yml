@@ -24,7 +24,7 @@ settings:
     # Change these two if you fork the project: the bundle ID must be unique to your
     # Apple Developer account. The watch app's ID must start with the host app's ID.
     APP_BUNDLE_ID: io.github.dionho.pokitwatch
-    MARKETING_VERSION: "0.4.0"
+    MARKETING_VERSION: "0.5.0"
     CURRENT_PROJECT_VERSION: "1"
     SWIFT_VERSION: "5.0"
     CODE_SIGN_STYLE: Automatic
@@ -36,13 +36,14 @@ packages:
     path: PokitKit
 
 targets:
-  # iOS host app. It only explains that the app lives on the watch.
+  # iOS app. It carries the watch app and shows the measurement log the watch sends.
   PokitWatch:
     type: application
     platform: iOS
     sources:
       - path: PokitPhone
     dependencies:
+      - package: PokitKit
       - target: PokitWatchApp
     settings:
       base:

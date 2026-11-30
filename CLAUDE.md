@@ -17,7 +17,8 @@ the Apple Watch. The owner has a Windows PC, an iPhone and an Apple Watch, and *
   They only launch the app, plain or in a given mode (`QuickStartLink` in PokitKit carries the
   mode to `RootView.onOpenURL`); no data is shared with the app (that would need an app group).
   Complications cannot be rendered in CI, so their layout is unverified until the owner looks.
-- `PokitPhone/` – minimal iOS host app; it only exists to carry the watch app.
+- `PokitPhone/` – iOS app. It carries the watch app and shows the measurement log the watch
+  sends (`PhoneStore` receives over WatchConnectivity; `SessionViews.swift`).
 - `project.yml` – XcodeGen definition. The `.xcodeproj` and the `Info.plist` files are generated.
 - `docs/PROTOCOL.md` – byte-level protocol reference with sources. Read it before touching the
   protocol or adding the oscilloscope / data logger.
@@ -43,6 +44,8 @@ Nothing Apple-specific can be built locally without a Mac. GitHub Actions is the
 - The simulator has no Bluetooth. The app has a demo mode for it: launch arguments
   `-PokitDemo meter|pro|list`, `-meter.mode <raw value>`,
   `-PokitDemoScreen modes|ranges|device|log|record|saved`, `-PokitDemoTool scope|logger`.
+  The iPhone app takes `-PhoneDemo list|detail`; CI screenshots it as `phone-*.png` on an
+  iPhone of the newest iOS runtime.
 - `.github/workflows/testflight.yml` is started by hand (pick the branch to ship) and needs the
   Apple Developer secrets, which are set in this repository. It archives unsigned, then signs
   with Apple's cloud-managed certificate during export and uploads; that works (first upload
@@ -111,8 +114,15 @@ exist on watchOS 10, and read the surrounding code before editing. Swift languag
   check). New work goes on the work branch and reaches `main` when the
   owner asks for it. The owner may let a PR be merged without review; GitHub refuses an approval
   from this session because PRs are opened under the owner's account, and `main` needs none.
-- Measurement log (0.4.0, step 1 of 3; TestFlight build 2611301154 uploaded 2026-11-30, not
-  yet tried on a device). Agreed with the owner on 2026-11-30:
+- Measurement log. Step 1 (watch) is 0.4.0, TestFlight build 2611301154: the owner tried it;
+  dictation wrote "inputs G1 to G5" as "inputs G1 2G5", so the series parser also reads a "2"
+  between two items with the same letters as "to". Step 2 (0.5.0, not yet on a device): every
+  change to a session is sent to the iPhone (`PhoneLink`: `transferUserInfo`, or a file above
+  60 KB; outstanding transfers for the same session are cancelled first; sessions not yet
+  delivered are kept in UserDefaults and sent again on the next start, and the watch's list
+  says "On iPhone" / "Not on iPhone yet"). The iPhone app lists the sessions and shows each
+  label as dictated with its values; it stores them in Application Support and replaces a
+  session that arrives again. Agreed with the owner on 2026-11-30:
   - A microphone button in the meter screen's top-right corner (`.topBarTrailing`), always
     there, no separate log mode. A tap opens the system text input (dictation) through
     `TextFieldLink`; the owner first asked for tap-and-hold, but dictation cannot be started
@@ -130,10 +140,12 @@ exist on watchOS 10, and read the surrounding code before editing. Swift languag
   - Saving stops when the app leaves the screen (background, not wrist-down). A label after
     more than 30 minutes without activity starts a new session. Sessions are named, cleaned
     up or deleted on the iPhone, not on the watch.
-  - Still to build: step 2, sending sessions to the iPhone with WatchConnectivity (owner's
-    choice; no iCloud, no new bundle ID) and a read-only viewer there; step 3, editing on the
-    iPhone (rename and delete values, name a series, name or delete a session) and CSV export
-    through the share sheet. Each step goes onto the watch before the next one is built.
+  - Still to build: step 3, editing on the iPhone (rename and delete values, name a series,
+    name or delete a session) and CSV export through the share sheet. Edits must live apart
+    from the received sessions (the watch resends a session after each change, which replaces
+    it), and a deleted session needs a tombstone so a late resend does not bring it back.
+    WatchConnectivity needs no entitlement and no new bundle ID. Each step goes onto the
+    watch before the next one is built.
 - Offered to the owner, not built: a wrist-down timeout that disconnects independently of
   watchOS's "Return to Clock" setting; quick-start complications for more modes.
 - Oscilloscope and data logger are implemented from the documentation and dokit's byte vectors

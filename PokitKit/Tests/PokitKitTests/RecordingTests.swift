@@ -10,6 +10,20 @@ final class SeriesLabelTests: XCTestCase {
         XCTAssertEqual(SeriesLabel.names(in: "g1 through g3"), ["g1", "g2", "g3"])
     }
 
+    func testToMisheardAsTwo() {
+        // What the watch's dictation made of "inputs G1 to G5".
+        XCTAssertEqual(SeriesLabel.names(in: "inputs G1 2G5"), ["G1", "G2", "G3", "G4", "G5"])
+        XCTAssertEqual(SeriesLabel.names(in: "G1 2 G3"), ["G1", "G2", "G3"])
+        XCTAssertEqual(SeriesLabel.names(in: "G1 too G3"), ["G1", "G2", "G3"])
+        // Without letters on both sides a 2 is just a number.
+        XCTAssertEqual(SeriesLabel.names(in: "1 2 5"), [])
+        XCTAssertEqual(SeriesLabel.names(in: "G1 2 5"), [])
+        XCTAssertEqual(SeriesLabel.names(in: "G1 2H5"), [])
+        // A real 2 in a series still works.
+        XCTAssertEqual(SeriesLabel.names(in: "G2 to G4"), ["G2", "G3", "G4"])
+        XCTAssertEqual(SeriesLabel.names(in: "G12 to G14"), ["G12", "G13", "G14"])
+    }
+
     func testPrefixOnlyOnTheFirstItem() {
         XCTAssertEqual(SeriesLabel.names(in: "G1 to 3"), ["G1", "G2", "G3"])
     }

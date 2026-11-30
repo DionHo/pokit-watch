@@ -3,7 +3,8 @@
 Use a [Pokit](https://www.pokitinnovations.com/) multimeter on the Apple Watch directly, without a phone.
 
 The watch app, called **Wristmeter**, talks to a **Pokit Meter** or **Pokit Pro** over Bluetooth LE
-and shows the reading on your wrist. The iPhone is only needed to install the app.
+and shows the reading on your wrist. Measuring needs no iPhone; the iPhone app installs the watch
+app and shows the measurement log the watch sends over.
 
 > Unofficial project, not affiliated with or endorsed by Pokit Innovations. "Pokit" is their
 > trademark and is used here only to say which meters the app works with. Measuring mains or other dangerous
@@ -37,7 +38,8 @@ and shows the reading on your wrist. The iPhone is only needed to install the ap
   to measure ("inputs G1 to G5"). Steady readings are then saved under that label, each with a
   tap on the wrist, until you dictate the next label or leave the app. A series such as
   "G1 to G5" names the values provisionally and asks for the next label after the fifth.
-  Sending the log to the iPhone, where it can be cleaned up and shared, is in the works.
+  The watch sends the log to the iPhone app, which lists every session with the labels as
+  dictated and the values under them. Cleaning it up and sharing it there is in the works.
 - **Oscilloscope**: DC/AC voltage and current over 1 ms to 1 s, free-running or triggered on
   an edge, with peak-to-peak and frequency. The range follows the signal on its own.
 - **Data logger**: start a recording on the Pokit (voltage, current or temperature, every
@@ -107,7 +109,7 @@ pick your team for both targets and run the `PokitWatch` scheme on your iPhone/w
 | `PokitKit/` | Swift package with the Pokit protocol: UUIDs, settings/reading/status encoding, range tables for Meter and Pro, value formatting. No Apple frameworks, so it is unit-tested on Linux too. |
 | `PokitWatch/` | The watchOS app (SwiftUI + CoreBluetooth). `Bluetooth/PokitCentral.swift` owns the connection. |
 | `PokitWidgets/` | WidgetKit extension with the complications. They only launch the app, optionally in a given mode. |
-| `PokitPhone/` | Minimal iOS host app. It exists because TestFlight delivers watch apps inside an iOS app. |
+| `PokitPhone/` | iOS app. It carries the watch app (TestFlight delivers watch apps inside an iOS app) and shows the measurement log received from the watch. |
 | `project.yml` | [XcodeGen](https://github.com/yonaskolb/XcodeGen) definition; the Xcode project is generated, not committed. |
 | `.github/workflows/build.yml` | Tests and unsigned builds on every push. |
 | `.github/workflows/testflight.yml` | Manual: sign and upload to TestFlight. |

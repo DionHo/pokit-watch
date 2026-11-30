@@ -106,8 +106,17 @@ struct RecordingsView: View {
                         LabelRow(label: label, values: session.values(for: label.id))
                     }
                 } header: {
-                    if let start = session.start {
-                        Text(start, format: .dateTime.day().month().hour().minute())
+                    VStack(alignment: .leading, spacing: 1) {
+                        if let start = session.start {
+                            Text(start, format: .dateTime.day().month().hour().minute())
+                        }
+                        if recorder.showsPhoneStatus {
+                            if recorder.unsentSessionIDs.contains(session.id) {
+                                Label("Not on iPhone yet", systemImage: "clock")
+                            } else {
+                                Label("On iPhone", systemImage: "iphone")
+                            }
+                        }
                     }
                 }
             }
