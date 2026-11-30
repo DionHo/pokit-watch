@@ -135,7 +135,7 @@ jobs:
       # This is the only place the UI gets rendered without a real watch.
       - name: Screenshots from the simulators
         continue-on-error: true
-        timeout-minutes: 15
+        timeout-minutes: 25
         run: |
           APP="$RUNNER_TEMP/dd/Build/Products/Debug-watchsimulator/WristmeterWatch.app"
           BUNDLE=io.github.dionho.pokitwatch.watchkitapp
@@ -184,6 +184,34 @@ jobs:
             xcrun simctl io "$udid" screenshot "$OUT/$name.png"
           }
 
+          # The iPhone app with example sessions (-PhoneDemo), on an iPhone of the newest
+          # iOS runtime.
+          PHONE_APP="$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/Wristmeter.app"
+          PHONE_BUNDLE=io.github.dionho.pokitwatch
+          PHONE=$(python3 - <<'PY'
+          import json, re, subprocess, sys
+          data = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "devices", "available", "-j"]))
+          runtimes = []
+          for runtime, devices in data["devices"].items():
+              m = re.search(r"SimRuntime\.iOS-(\d+)-(\d+)", runtime)
+              if m:
+                  runtimes.append(((int(m.group(1)), int(m.group(2))), devices))
+          runtimes.sort(key=lambda r: r[0], reverse=True)
+          for version, devices in runtimes:
+              for pattern in [r"^iPhone 17 Pro$", r"^iPhone 18 Pro$", r"^iPhone 1[78]$", r"^iPhone"]:
+                  for d in devices:
+                      if re.search(pattern, d["name"]):
+                          print(d["udid"])
+                          print("Picked %s, iOS %d.%d" % (d["name"], *version), file=sys.stderr)
+                          sys.exit(0)
+          PY
+          )
+          # An iPhone simulator's first boot runs a data migration that takes minutes; it
+          # happens while the watch screenshots are taken.
+          if [ -n "$PHONE" ]; then
+            xcrun simctl boot "$PHONE" 2>/dev/null || true
+          fi
+
           SMALL=$(pick 40mm 41mm 42mm)
           LARGE=$(pick 46mm 45mm 44mm)
           for entry in "small:$SMALL" "large:$LARGE"; do
@@ -207,28 +235,6 @@ jobs:
             xcrun simctl shutdown "$udid"
           done
 
-          # The iPhone app with example sessions (-PhoneDemo), on an iPhone of the newest
-          # iOS runtime.
-          PHONE_APP="$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/Wristmeter.app"
-          PHONE_BUNDLE=io.github.dionho.pokitwatch
-          PHONE=$(python3 - <<'PY'
-          import json, re, subprocess, sys
-          data = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "devices", "available", "-j"]))
-          runtimes = []
-          for runtime, devices in data["devices"].items():
-              m = re.search(r"SimRuntime\.iOS-(\d+)-(\d+)", runtime)
-              if m:
-                  runtimes.append(((int(m.group(1)), int(m.group(2))), devices))
-          runtimes.sort(key=lambda r: r[0], reverse=True)
-          for version, devices in runtimes:
-              for pattern in [r"^iPhone 17 Pro$", r"^iPhone 18 Pro$", r"^iPhone 1[78]$", r"^iPhone"]:
-                  for d in devices:
-                      if re.search(pattern, d["name"]):
-                          print(d["udid"])
-                          print("Picked %s, iOS %d.%d" % (d["name"], *version), file=sys.stderr)
-                          sys.exit(0)
-          PY
-          )
           if [ -n "$PHONE" ] && boot "$PHONE"; then
             xcrun simctl status_bar "$PHONE" override --time "9:41" --batteryState charged --batteryLevel 100 || true
             xcrun simctl install "$PHONE" "$PHONE_APP"
