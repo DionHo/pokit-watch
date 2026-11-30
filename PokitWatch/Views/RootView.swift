@@ -4,6 +4,7 @@ import SwiftUI
 enum Route: Hashable {
     case device
     case diagnostics
+    case recordings
 }
 
 /// Decides which top-level screen is shown: a Bluetooth problem, the device list, or the
@@ -12,8 +13,14 @@ enum Route: Hashable {
 struct RootView: View {
     @EnvironmentObject private var pokit: PokitCentral
     @Environment(\.scenePhase) private var scenePhase
-    @State private var path: [Route] =
-        UserDefaults.standard.string(forKey: "PokitDemoScreen") == "device" ? [.device] : []
+    // The defaults key is only ever set from the command line, for simulator screenshots.
+    @State private var path: [Route] = {
+        switch UserDefaults.standard.string(forKey: "PokitDemoScreen") {
+        case "device": return [.device]
+        case "saved": return [.recordings]
+        default: return []
+        }
+    }()
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -43,7 +50,7 @@ struct RootView: View {
                     } else {
                         switch pokit.tool {
                         case .meter:
-                            MeterView(meter: pokit.meter)
+                            MeterView(meter: pokit.meter, recorder: pokit.recorder)
                         case .scope:
                             ScopeView(scope: pokit.scope)
                         case .logger:
@@ -58,6 +65,8 @@ struct RootView: View {
                     DeviceView()
                 case .diagnostics:
                     DiagnosticsView(log: pokit.diagnostics)
+                case .recordings:
+                    RecordingsView(recorder: pokit.recorder)
                 }
             }
         }

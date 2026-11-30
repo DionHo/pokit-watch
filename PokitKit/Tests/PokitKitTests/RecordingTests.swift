@@ -1,0 +1,245 @@
+import XCTest
+@testable import PokitKit
+
+final class SeriesLabelTests: XCTestCase {
+    func testSeriesWithLetterPrefix() {
+        XCTAssertEqual(SeriesLabel.names(in: "inputs G1 to G5"), ["G1", "G2", "G3", "G4", "G5"])
+        XCTAssertEqual(SeriesLabel.names(in: "Eingänge G1 bis G3"), ["G1", "G2", "G3"])
+        XCTAssertEqual(SeriesLabel.names(in: "R12-R14"), ["R12", "R13", "R14"])
+        XCTAssertEqual(SeriesLabel.names(in: "J3 – J4"), ["J3", "J4"])
+        XCTAssertEqual(SeriesLabel.names(in: "g1 through g3"), ["g1", "g2", "g3"])
+    }
+
+    func testPrefixOnlyOnTheFirstItem() {
+        XCTAssertEqual(SeriesLabel.names(in: "G1 to 3"), ["G1", "G2", "G3"])
+    }
+
+    func testSpacedPrefixIsKept() {
+        XCTAssertEqual(SeriesLabel.names(in: "Pin 3 to 5"), ["Pin 3", "Pin 4", "Pin 5"])
+        XCTAssertEqual(SeriesLabel.names(in: "G 1 to G 3"), ["G 1", "G 2", "G 3"])
+    }
+
+    func testPlainNumbers() {
+        XCTAssertEqual(SeriesLabel.names(in: "inputs 3 to 5"), ["3", "4", "5"])
+    }
+
+    func testCountingDown() {
+        XCTAssertEqual(SeriesLabel.names(in: "G3 to G1"), ["G3", "G2", "G1"])
+    }
+
+    func testNumberWords() {
+        XCTAssertEqual(SeriesLabel.names(in: "G one to G three"), ["G 1", "G 2", "G 3"])
+        XCTAssertEqual(SeriesLabel.names(in: "Eingang eins bis drei"), ["1", "2", "3"])
+        // Only whole words count.
+        XCTAssertEqual(SeriesLabel.replacingNumberWords(in: "Achtung acht"), "Achtung 8")
+    }
+
+    func testNoSeries() {
+        XCTAssertEqual(SeriesLabel.names(in: "VCC"), [])
+        XCTAssertEqual(SeriesLabel.names(in: "R12"), [])
+        XCTAssertEqual(SeriesLabel.names(in: "A1 to B5"), [])
+        XCTAssertEqual(SeriesLabel.names(in: "supply between 3.3-5 V"), [])
+        XCTAssertEqual(SeriesLabel.names(in: "G1 to G1"), [])
+        XCTAssertEqual(SeriesLabel.names(in: "G1 to G500"), [])
+        XCTAssertEqual(SeriesLabel.names(in: ""), [])
+    }
+
+    func testFirstSeriesWins() {
+        XCTAssertEqual(SeriesLabel.names(in: "A1 to B2 then G1 to G2"), ["G1", "G2"])
+        XCTAssertEqual(SeriesLabel.names(in: "G1 to G2 and H1 to H3"), ["G1", "G2"])
+    }
+}
+
+final class MeasurementLogTests: XCTestCase {
+    private let start = Date(timeIntervalSinceReferenceDate: 800_000_000)
+
+    private func value(_ number: Double, label: RecordedLabel, after seconds: TimeInterval) -> RecordedValue {
+        RecordedValue(
+            time: start.addingTimeInterval(seconds),
+            labelID: label.id,
+            mode: .dcVoltage,
+            value: number,
+            unit: "V",
+            text: String(format: "%.3f V", number),
+            range: "6 V"
+        )
+    }
+
+    func testValuesAreNamedAfterTheSeriesInOrder() throws {
+        var log = MeasurementLog()
+        let label = log.addLabel("inputs G1 to G3", at: start)
+        XCTAssertEqual(label.expectedCount, 3)
+        let names = [3.30, 3.29, 0.51, 3.31].enumerated().map { index, number in
+            log.addValue(value(number, label: label, after: Double(index + 1)))?.provisionalName
+        }
+        // The fourth value is one too many; it keeps no name.
+        XCTAssertEqual(names, ["G1", "G2", "G3", nil])
+        XCTAssertEqual(log.sessions.count, 1)
+        XCTAssertEqual(log.sessions[0].values(for: label.id).count, 4)
+    }
+
+    func testLabelWithoutSeries() throws {
+        var log = MeasurementLog()
+        let label = log.addLabel("VCC", at: start)
+        XCTAssertNil(label.expectedCount)
+        XCTAssertNil(log.addValue(value(4.99, label: label, after: 1))?.provisionalName)
+    }
+
+    func testNewSessionAfterAPause() {
+        var log = MeasurementLog()
+        let first = log.addLabel("A", at: start)
+        log.addValue(value(1, label: first, after: 60))
+        // Within 30 minutes of the last value: same session.
+        log.addLabel("B", at: start.addingTimeInterval(60 + 29 * 60))
+        XCTAssertEqual(log.sessions.count, 1)
+        // More than 30 minutes after the last activity: a new one.
+        log.addLabel("C", at: start.addingTimeInterval(60 + 29 * 60 + 31 * 60))
+        XCTAssertEqual(log.sessions.count, 2)
+        XCTAssertEqual(log.sessions.map { $0.labels.map(\.text) }, [["A", "B"], ["C"]])
+    }
+
+    func testRemovingAValue() throws {
+        var log = MeasurementLog()
+        let label = log.addLabel("G1 to G2", at: start)
+        let first = try XCTUnwrap(log.addValue(value(1, label: label, after: 1)))
+        XCTAssertTrue(log.removeValue(id: first.id))
+        XCTAssertFalse(log.removeValue(id: first.id))
+        // Positions count from what is left.
+        XCTAssertEqual(log.addValue(value(2, label: label, after: 2))?.provisionalName, "G1")
+    }
+
+    func testUnknownLabelAndNonFiniteValuesAreRefused() {
+        var log = MeasurementLog()
+        let label = log.addLabel("A", at: start)
+        let stranger = RecordedLabel(time: start, text: "B")
+        XCTAssertNil(log.addValue(value(1, label: stranger, after: 1)))
+        XCTAssertNil(log.addValue(value(.infinity, label: label, after: 1)))
+        XCTAssertTrue(log.sessions[0].values.isEmpty)
+    }
+
+    func testRoundTripThroughJSON() throws {
+        var log = MeasurementLog()
+        let label = log.addLabel("inputs G1 to G2", at: start, device: "PokitPro")
+        log.addValue(value(3.3, label: label, after: 1))
+        let data = try JSONEncoder().encode(log)
+        let decoded = try JSONDecoder().decode(MeasurementLog.self, from: data)
+        XCTAssertEqual(decoded, log)
+        XCTAssertEqual(decoded.sessions[0].device, "PokitPro")
+        XCTAssertEqual(decoded.sessions[0].labels[0].seriesNames, ["G1", "G2"])
+    }
+
+    func testOldSessionsAreDropped() {
+        var log = MeasurementLog()
+        for index in 0...MeasurementLog.maximumSessions {
+            log.addLabel("\(index)", at: start.addingTimeInterval(Double(index) * 3600))
+        }
+        XCTAssertEqual(log.sessions.count, MeasurementLog.maximumSessions)
+        XCTAssertEqual(log.sessions.first?.labels.first?.text, "1")
+    }
+}
+
+final class StableReadingDetectorTests: XCTestCase {
+    private let start = Date(timeIntervalSinceReferenceDate: 800_000_000)
+
+    /// Feeds readings 250 ms apart (the app's update interval) and returns the indices of
+    /// the readings that were found worth saving.
+    private func saves(
+        _ values: [Double],
+        mode: MultimeterMode = .dcVoltage,
+        interval: TimeInterval = 0.25,
+        detector: inout StableReadingDetector,
+        offset: Int = 0
+    ) -> [Int] {
+        var result: [Int] = []
+        for (index, value) in values.enumerated() {
+            let time = start.addingTimeInterval(Double(index + offset) * interval)
+            let condition: MeterDisplay.Condition = value.isFinite ? .normal : .overload
+            if detector.feed(value, mode: mode, condition: condition, at: time) {
+                result.append(index)
+            }
+        }
+        return result
+    }
+
+    func testSavesASteadyValueOnceAfterASecond() {
+        var detector = StableReadingDetector()
+        let readings = [3.301, 3.302, 3.300, 3.301, 3.302, 3.301, 3.300, 3.301, 3.302, 3.301]
+        // Readings 0 to 4 span one second.
+        XCTAssertEqual(saves(readings, detector: &detector), [4])
+    }
+
+    func testNoisyReadingsAreNotSaved() {
+        var detector = StableReadingDetector()
+        let readings = [3.30, 3.45, 3.20, 3.50, 3.10, 3.40, 3.25, 3.55]
+        XCTAssertEqual(saves(readings, detector: &detector), [])
+    }
+
+    func testLiftingTheProbesAllowsTheNextSave() {
+        var detector = StableReadingDetector()
+        let pin = Array(repeating: 3.30, count: 6)
+        let lifted = Array(repeating: 0.002, count: 4)
+        // The same voltage on the next pin is saved again because the probes were lifted
+        // in between. Readings near 0 V are never saved.
+        XCTAssertEqual(saves(pin + lifted + pin, detector: &detector), [4, 14])
+    }
+
+    func testMovingToAClearlyDifferentValueAllowsTheNextSave() {
+        var detector = StableReadingDetector()
+        let readings = Array(repeating: 3.30, count: 6) + Array(repeating: 5.00, count: 6)
+        XCTAssertEqual(saves(readings, detector: &detector), [4, 10])
+    }
+
+    func testSmallDriftAfterASaveDoesNotSaveAgain() {
+        var detector = StableReadingDetector()
+        let readings = Array(repeating: 3.300, count: 6) + Array(repeating: 3.320, count: 8)
+        XCTAssertEqual(saves(readings, detector: &detector), [4])
+    }
+
+    func testOverloadCountsAsLiftedProbes() {
+        var detector = StableReadingDetector()
+        let resistor = Array(repeating: 1_000.0, count: 6)
+        let open = Array(repeating: Double.infinity, count: 3)
+        XCTAssertEqual(saves(resistor + open + resistor, mode: .resistance, detector: &detector), [4, 13])
+    }
+
+    func testFasterUpdatesStillNeedASecond() {
+        var detector = StableReadingDetector()
+        let readings = Array(repeating: 12.0, count: 15)
+        // 100 ms apart, as in continuity mode: reading 10 is the first one a second later.
+        XCTAssertEqual(saves(readings, mode: .resistance, interval: 0.1, detector: &detector), [10])
+    }
+
+    func testOpenContinuityIsNotSaved() {
+        var detector = StableReadingDetector()
+        let time = start
+        for step in 0..<10 {
+            XCTAssertFalse(detector.feed(
+                5_000, mode: .continuity, condition: .normal, hasContinuity: false,
+                at: time.addingTimeInterval(Double(step) * 0.1)
+            ))
+        }
+    }
+
+    func testSavingByHandWaitsForTheReadingToMove() {
+        var detector = StableReadingDetector()
+        detector.markSaved(3.30, mode: .dcVoltage)
+        let readings = Array(repeating: 3.30, count: 6) + Array(repeating: 0.0, count: 2) + Array(repeating: 3.30, count: 6)
+        XCTAssertEqual(saves(readings, detector: &detector), [12])
+    }
+
+    func testChangingTheModeStartsOver() {
+        var detector = StableReadingDetector()
+        XCTAssertEqual(saves(Array(repeating: 3.30, count: 6), detector: &detector), [4])
+        // Same number in another mode: a new measurement.
+        XCTAssertEqual(saves(Array(repeating: 3.30, count: 6), mode: .acVoltage, detector: &detector, offset: 6), [4])
+    }
+
+    func testContactRules() {
+        XCTAssertFalse(CaptureRules.isContact(value: 0.004, mode: .dcVoltage, condition: .normal))
+        XCTAssertTrue(CaptureRules.isContact(value: -0.5, mode: .dcVoltage, condition: .normal))
+        XCTAssertFalse(CaptureRules.isContact(value: 3.3, mode: .dcVoltage, condition: .error))
+        XCTAssertFalse(CaptureRules.isContact(value: 20e6, mode: .resistance, condition: .normal))
+        XCTAssertTrue(CaptureRules.isContact(value: 23.5, mode: .temperature, condition: .normal))
+        XCTAssertTrue(CaptureRules.isContact(value: 0.4, mode: .continuity, condition: .normal, hasContinuity: true))
+    }
+}

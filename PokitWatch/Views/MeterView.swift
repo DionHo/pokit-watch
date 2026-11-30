@@ -6,6 +6,8 @@ import WatchKit
 struct MeterView: View {
     @EnvironmentObject private var pokit: PokitCentral
     @ObservedObject var meter: MeterState
+    @ObservedObject var recorder: Recorder
+    @State private var showsLabelActions = false
     // The defaults key is only ever set from the command line, for simulator screenshots.
     @State private var showsModes = UserDefaults.standard.string(forKey: "PokitDemoScreen") == "modes"
     @State private var showsRanges = UserDefaults.standard.string(forKey: "PokitDemoScreen") == "ranges"
@@ -38,6 +40,29 @@ struct MeterView: View {
             ToolbarItem(placement: .topBarLeading) {
                 DeviceLink()
             }
+            ToolbarItem(placement: .topBarTrailing) {
+                LabelButton(recorder: recorder)
+            }
+        }
+        .confirmationDialog(
+            Text(verbatim: recorder.activeLabel?.text ?? ""),
+            isPresented: $showsLabelActions,
+            titleVisibility: .visible
+        ) {
+            if let last = recorder.activeValues.last {
+                Button(role: .destructive) {
+                    recorder.removeLastValue()
+                } label: {
+                    Text("Remove \(describe(last))")
+                }
+            }
+            Button("Stop saving") {
+                recorder.stop()
+            }
+        }
+        .sheet(isPresented: $recorder.asksForNextLabel) {
+            NextLabelView(recorder: recorder)
+                .environmentObject(pokit)
         }
         .sheet(isPresented: $showsModes) {
             ModePickerView()
@@ -92,6 +117,10 @@ struct MeterView: View {
         .onTapGesture {
             pokit.toggleHold()
         }
+        // While a label is active: save the reading now, for values that never settle.
+        .onLongPressGesture(minimumDuration: 0.6) {
+            pokit.saveReadingNow()
+        }
         .accessibilityElement(children: .combine)
     }
 
@@ -104,6 +133,15 @@ struct MeterView: View {
             } else if switchMismatch {
                 Label("Check the switch on the Pokit", systemImage: "exclamationmark.triangle.fill")
                     .foregroundStyle(.orange)
+            } else if let label = recorder.activeLabel {
+                // Saving is on: the label replaces hold and min/max, which stay visible in
+                // the value's colour and the hold button.
+                Button {
+                    showsLabelActions = true
+                } label: {
+                    ActiveLabelLine(label: label, count: recorder.activeValues.count)
+                }
+                .buttonStyle(.plain)
             } else if !meter.isReceiving {
                 Text("Waiting for data…")
                     .foregroundStyle(.secondary)
@@ -192,6 +230,14 @@ struct MeterView: View {
 
     private func short(_ value: Double) -> String {
         MeterDisplay.format(value, mode: pokit.mode).text
+    }
+
+    /// `G2 · 3.297 V`, or just the value when the label names no series.
+    private func describe(_ value: RecordedValue) -> String {
+        if let name = value.provisionalName {
+            return "\(name) · \(value.text)"
+        }
+        return value.text
     }
 }
 

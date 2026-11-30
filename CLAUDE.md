@@ -10,6 +10,9 @@ the Apple Watch. The owner has a Windows PC, an iPhone and an Apple Watch, and *
 - `PokitWatch/` – the watch app. `Bluetooth/PokitCentral.swift` is the connection state machine
   (scan, connect, auto-reconnect, watchdog, background/foreground) and drives the three tools:
   multimeter, oscilloscope, data logger (`tool`; state in `ToolStates.swift`). `Views/` is SwiftUI.
+- `PokitWatch/Recording/Recorder.swift` – the measurement log on the watch (see "Measurement
+  log" below). Its data model, the series parser and the steadiness rules are in
+  `PokitKit/Sources/PokitKit/Recording.swift`, unit-tested.
 - `PokitWidgets/` – WidgetKit extension: complications for the watch face and the Smart Stack.
   They only launch the app, plain or in a given mode (`QuickStartLink` in PokitKit carries the
   mode to `RootView.onOpenURL`); no data is shared with the app (that would need an app group).
@@ -38,8 +41,8 @@ Nothing Apple-specific can be built locally without a Mac. GitHub Actions is the
   `docs/screenshots/` on that branch. Pull before the next push. Use it for UI changes only;
   the screenshots are the only way to see the UI without a device.
 - The simulator has no Bluetooth. The app has a demo mode for it: launch arguments
-  `-PokitDemo meter|pro|list`, `-meter.mode <raw value>`, `-PokitDemoScreen modes|ranges|device|log`,
-  `-PokitDemoTool scope|logger`.
+  `-PokitDemo meter|pro|list`, `-meter.mode <raw value>`,
+  `-PokitDemoScreen modes|ranges|device|log|record|saved`, `-PokitDemoTool scope|logger`.
 - `.github/workflows/testflight.yml` is started by hand (pick the branch to ship) and needs the
   Apple Developer secrets, which are set in this repository. It archives unsigned, then signs
   with Apple's cloud-managed certificate during export and uploads; that works (first upload
@@ -109,6 +112,29 @@ exist on watchOS 10, and read the surrounding code before editing. Swift languag
   check). New work goes on the work branch and reaches `main` when the
   owner asks for it. The owner may let a PR be merged without review; GitHub refuses an approval
   from this session because PRs are opened under the owner's account, and `main` needs none.
+- Measurement log (0.4.0, step 1 of 3, not yet tried on a device). Agreed with the owner
+  on 2026-11-30:
+  - A microphone button in the meter screen's top-right corner (`.topBarTrailing`), always
+    there, no separate log mode. A tap opens the system text input (dictation) through
+    `TextFieldLink`; the owner first asked for tap-and-hold, but dictation cannot be started
+    that way and hold-to-talk audio could not be read on the watch (no speech recognition on
+    watchOS), so the owner chose the tap.
+  - After a label, steady readings are saved automatically (`StableReadingDetector`: about
+    1 s within a small band; the next save needs the reading to move away first, e.g. probes
+    lifted). Readings that look like lifted probes (≈0 V/A/F, overload) are never saved
+    automatically. Manual save: Pokit Pro button (instead of hold while a label is active)
+    and a long press on the value.
+  - The dictated text is kept unchanged. A series in it ("G1 to G5", "bis", number words)
+    gives provisional names in order and the expected count; after the last one the watch
+    asks for the next label (sheet with dictation, keep measuring, stop). The owner may take
+    several readings per label; the real naming and cleanup happen on the iPhone.
+  - Saving stops when the app leaves the screen (background, not wrist-down). A label after
+    more than 30 minutes without activity starts a new session. Sessions are named, cleaned
+    up or deleted on the iPhone, not on the watch.
+  - Still to build: step 2, sending sessions to the iPhone with WatchConnectivity (owner's
+    choice; no iCloud, no new bundle ID) and a read-only viewer there; step 3, editing on the
+    iPhone (rename and delete values, name a series, name or delete a session) and CSV export
+    through the share sheet. Each step goes onto the watch before the next one is built.
 - Offered to the owner, not built: a wrist-down timeout that disconnects independently of
   watchOS's "Return to Clock" setting; quick-start complications for more modes.
 - Oscilloscope and data logger are implemented from the documentation and dokit's byte vectors

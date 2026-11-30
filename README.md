@@ -33,6 +33,11 @@ and shows the reading on your wrist. The iPhone is only needed to install the ap
 - **Continuity on the wrist**: haptic tap and a green screen while there is continuity
   (the Pokit itself has no beeper).
 - Hold (tap the value, or press the button on a Pokit Pro), running min/max.
+- **Measurement log**: tap the microphone in the top-right corner and say what you are about
+  to measure ("inputs G1 to G5"). Steady readings are then saved under that label, each with a
+  tap on the wrist, until you dictate the next label or leave the app. A series such as
+  "G1 to G5" names the values provisionally and asks for the next label after the fifth.
+  Sending the log to the iPhone, where it can be cleaned up and shared, is in the works.
 - **Oscilloscope**: DC/AC voltage and current over 1 ms to 1 s, free-running or triggered on
   an edge, with peak-to-peak and frequency. The range follows the signal on its own.
 - **Data logger**: start a recording on the Pokit (voltage, current or temperature, every
@@ -52,6 +57,11 @@ asks the meter again and, if the link is really dead, reconnects from scratch.
    the value (or the pause button) to hold. The battery icon opens the device page.
 4. The oscilloscope and the data logger are at the end of the mode list. In the oscilloscope,
    tap the waveform to hold it and the left button for signal, range, time span and trigger.
+5. To log what you measure, tap the microphone (top right) and dictate a label. A value is
+   saved once it has been steady for about a second; lift the probes (or move to a different
+   value) before the next one. Press and hold the value, or the button on a Pokit Pro, to save
+   a reading that never settles. Tap the label line under the value to take back the last
+   value or to stop saving. The device page lists everything saved under *Saved values*.
 
 If something does not work, the device page (battery icon) has a *Diagnostics* entry at the
 bottom: a short record of what the app sent and what the meter answered. A screenshot of it

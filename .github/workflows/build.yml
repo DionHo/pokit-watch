@@ -202,6 +202,8 @@ jobs:
             shoot "$udid" "$label-8-scope" -PokitDemo meter -PokitDemoTool scope
             shoot "$udid" "$label-9-logger-de" -PokitDemo pro -PokitDemoTool logger -AppleLanguages "(de)"
             shoot "$udid" "$label-10-log" -PokitDemo pro -PokitDemoTool logger -PokitDemoScreen log
+            shoot "$udid" "$label-11-label" -PokitDemo pro -meter.mode 1 -PokitDemoScreen record
+            shoot "$udid" "$label-12-saved-de" -PokitDemo pro -PokitDemoScreen saved -AppleLanguages "(de)"
             xcrun simctl shutdown "$udid"
           done
           ls -la "$OUT"
