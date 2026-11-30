@@ -118,7 +118,8 @@ exist on watchOS 10, and read the surrounding code before editing. Swift languag
   from this session because PRs are opened under the owner's account, and `main` needs none.
 - Measurement log. Step 1 (watch) is 0.4.0, TestFlight build 2611301154: the owner tried it;
   dictation wrote "inputs G1 to G5" as "inputs G1 2G5", so the series parser also reads a "2"
-  between two items with the same letters as "to". Step 2 (0.5.0, not yet on a device): every
+  between two items with the same letters as "to". Step 2 (0.5.0, TestFlight build 2611301325,
+  not yet tried on a device): every
   change to a session is sent to the iPhone (`PhoneLink`: `transferUserInfo`, or a file above
   60 KB; outstanding transfers for the same session are cancelled first; sessions not yet
   delivered are kept in UserDefaults and sent again on the next start, and the watch's list
