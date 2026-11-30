@@ -158,7 +158,8 @@ exist on watchOS 10, and read the surrounding code before editing. Swift languag
 - Dictation language: apps cannot choose it (`TextFieldLink` has no language option). The
   owner switches it in the watch's dictation screen; watchOS remembers it per app (found
   2026-11-30). Observed transcriptions so far: "inputs G1 2G5" and "From G1 2G3" (English),
-  "Eingänge, G.1 bis G3" (German, 0.6.1 reads the dot as nothing). Both sessions arrived on
+  "Eingänge, G.1 bis G3" (German; 0.6.1, TestFlight build 2611301609, reads the dot as
+  nothing). Both sessions arrived on
   the iPhone, so the transfer works. The owner will collect more transcriptions; the plan is
   correction suggestions the owner confirms or discards on the watch (not built yet).
 - Offered to the owner, not built: a wrist-down timeout that disconnects independently of
