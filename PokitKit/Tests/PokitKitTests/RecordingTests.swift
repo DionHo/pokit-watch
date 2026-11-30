@@ -48,6 +48,16 @@ final class SeriesLabelTests: XCTestCase {
         XCTAssertEqual(SeriesLabel.names(in: "From G1 2G3"), ["G1", "G2", "G3"])
     }
 
+    func testBoardNamesAreNotPoints() {
+        XCTAssertEqual(SeriesLabel.names(in: "M5StickS3 G1 bis G5"), ["G1", "G2", "G3", "G4", "G5"])
+        XCTAssertEqual(SeriesLabel.names(in: "ESP32 G1 bis G4"), ["G1", "G2", "G3", "G4"])
+        XCTAssertEqual(SeriesLabel.names(in: "presenter-board G1 bis G3"), ["G1", "G2", "G3"])
+        XCTAssertEqual(SeriesLabel.names(in: "STM32F4 Pins 3 und 4"), ["3", "4"])
+        XCTAssertEqual(SeriesLabel.names(in: "M5StickS3"), [])
+        XCTAssertEqual(SeriesLabel.names(in: "Board M5StickS3"), [])
+        XCTAssertEqual(SeriesLabel.names(in: "Roboterschrank E As"), [])
+    }
+
     func testLists() {
         XCTAssertEqual(SeriesLabel.names(in: "G13, 14 und 15"), ["G13", "G14", "G15"])
         XCTAssertEqual(SeriesLabel.names(in: "R1, C3 und L2"), ["R1", "C3", "L2"])

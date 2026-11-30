@@ -259,15 +259,16 @@ public enum SeriesLabel {
         // 2/3: up to three letters, then a space or a dot ("G 23", "G.1", "Pin 3");
         // 4: letters written together with the number; 5: the number. Separator words are
         // never letters of a point, and numbers inside decimals ("3.3", "3,3") are not points.
-        // A point may follow a digit directly: the misheard "2" in "G1 2G5" is taken first.
+        // A point may follow a digit directly: the misheard "2" in "G1 2G5" is taken first. It
+        // must not run on into letters: "M5StickS3" or "STM32F4" name a board, not points.
         let item = #"(?<![\p{L}.,])(?:(?!(?:"# + words + #")[\s.])(\p{L}{1,3})(\s|\.\s?)|(?!(?:"#
-            + words + #")\d)(\p{L}{1,6}))?(\d{1,3})(?![\p{N}]|[.,]\d)"#
+            + words + #")\d)(\p{L}{1,6}))?(\d{1,3})(?![\p{L}\p{N}]|[.,]\d)"#
         // 6/7: a range.
         let through = #"(?<![\p{L}])("# + "to|too|bis|through|thru|till|until" + #")(?![\p{L}])|([-–—])"#
         // 8/9: a list.
         let and = #"([,;&+])|(?<![\p{L}])(und|and|sowie|plus)(?![\p{L}])"#
-        // 10: everything else, decimals in one piece.
-        let other = #"(\p{L}+|\p{N}+(?:[.,]\p{N}+)*|\S)"#
+        // 10: everything else; words of letters and digits ("M5StickS3") and decimals in one piece.
+        let other = #"([\p{L}\p{N}]+(?:[.,]\p{N}+)*|\S)"#
         let pattern = [misheardTo, item, through, and, other].joined(separator: "|")
         // The pattern is constant; failing to compile it is a programming error caught by the tests.
         return try! NSRegularExpression(pattern: pattern, options: [.caseInsensitive])
@@ -341,9 +342,9 @@ public enum SeriesLabel {
                 guard names.count <= maximumCount else { return nil }
                 index += 2
             case let .item(otherPrefix, otherSpaced, number):
-                // Dictation sometimes drops the comma ("G elf G zwölf"). Only points that carry
-                // letters count then: "1 2 5" is not a list.
-                guard !prefix.isEmpty, !otherPrefix.isEmpty else { return names }
+                // Dictation sometimes drops the comma ("G elf G zwölf"). Only points with the
+                // same letters count then: "1 2 5" is not a list, nor is "ESP32 G1".
+                guard !prefix.isEmpty, otherPrefix.lowercased() == prefix.lowercased() else { return names }
                 prefix = otherPrefix
                 spaced = otherSpaced
                 names.append(name(prefix, spaced, number))
