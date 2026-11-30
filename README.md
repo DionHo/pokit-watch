@@ -39,7 +39,9 @@ app and shows the measurement log the watch sends over.
   tap on the wrist, until you dictate the next label or leave the app. A series such as
   "G1 to G5" names the values provisionally and asks for the next label after the fifth.
   The watch sends the log to the iPhone app, which lists every session with the labels as
-  dictated and the values under them. Cleaning it up and sharing it there is in the works.
+  dictated and the values under them. There the values get their final names (one by one, or
+  "G1 to G5" for a whole label), false detections are swiped away, sessions are renamed or
+  deleted, and a session or all of them can be shared as a CSV file for a spreadsheet.
 - **Oscilloscope**: DC/AC voltage and current over 1 ms to 1 s, free-running or triggered on
   an edge, with peak-to-peak and frequency. The range follows the signal on its own.
 - **Data logger**: start a recording on the Pokit (voltage, current or temperature, every

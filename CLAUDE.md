@@ -143,12 +143,17 @@ exist on watchOS 10, and read the surrounding code before editing. Swift languag
   - Saving stops when the app leaves the screen (background, not wrist-down). A label after
     more than 30 minutes without activity starts a new session. Sessions are named, cleaned
     up or deleted on the iPhone, not on the watch.
-  - Still to build: step 3, editing on the iPhone (rename and delete values, name a series,
-    name or delete a session) and CSV export through the share sheet. Edits must live apart
-    from the received sessions (the watch resends a session after each change, which replaces
-    it), and a deleted session needs a tombstone so a late resend does not bring it back.
-    WatchConnectivity needs no entitlement and no new bundle ID. Each step goes onto the
-    watch before the next one is built.
+  - Step 3 (0.6.0, built while the owner tested 0.5.0, at their request): editing on the
+    iPhone. `ReceivedLog` keeps `SessionEdits` per session apart from the received data
+    (title, names by value ID, removed value IDs) plus tombstones for deleted sessions, so a
+    resend from the watch replaces the session without losing edits or reviving deletions.
+    Names given on the iPhone are shown in the primary colour, the watch's guesses in grey.
+    "Name values" on a label takes a series ("G1 – G5", parsed by `SeriesLabel`) for the
+    remaining values in order, or one name for all. Removed values are only hidden; there is
+    no UI to restore them yet. CSV export (`CSVExport`) per session or for all: semicolon and
+    decimal comma when the iPhone's decimal separator is a comma (German Excel), else comma
+    and point; UTF-8 with BOM; English column names; the file is written only when shared
+    (`CSVFile`, a `Transferable`).
 - Offered to the owner, not built: a wrist-down timeout that disconnects independently of
   watchOS's "Return to Clock" setting; quick-start complications for more modes.
 - Oscilloscope and data logger are implemented from the documentation and dokit's byte vectors

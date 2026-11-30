@@ -1,16 +1,18 @@
+import CoreTransferable
 import Foundation
 import PokitKit
+import UniformTypeIdentifiers
 import WatchConnectivity
 
-/// The sessions sent by the watch, kept in a file on the iPhone.
+/// The sessions sent by the watch and what the user changed about them, kept in a file on
+/// the iPhone.
 ///
 /// WatchConnectivity delivers what the watch queued while this app was not running as soon
-/// as the app starts. A session that arrives again replaces the earlier copy.
+/// as the app starts. A session that arrives again replaces the earlier copy; names, removed
+/// values and deletions made here are kept apart and survive that (`ReceivedLog`).
 final class PhoneStore: NSObject, ObservableObject, WCSessionDelegate {
-    /// Oldest first.
-    @Published private(set) var sessions: [RecordedSession] = []
+    @Published private(set) var log = ReceivedLog()
 
-    private var log = ReceivedLog()
     private let fileURL: URL?
 
     /// `-PhoneDemo list|detail` shows example data in the simulator, for screenshots.
@@ -20,9 +22,9 @@ final class PhoneStore: NSObject, ObservableObject, WCSessionDelegate {
         let isDemo = UserDefaults.standard.string(forKey: PhoneStore.demoArgument) != nil
         let url = isDemo ? nil : PhoneStore.makeFileURL()
         fileURL = url
-        log = url.flatMap(PhoneStore.read) ?? ReceivedLog()
+        let stored = url.flatMap(PhoneStore.read) ?? ReceivedLog()
         super.init()
-        sessions = log.sessions
+        log = stored
         if isDemo {
             loadDemo()
             return
@@ -32,14 +34,52 @@ final class PhoneStore: NSObject, ObservableObject, WCSessionDelegate {
         WCSession.default.activate()
     }
 
+    /// Oldest first.
+    var sessions: [RecordedSession] {
+        log.sessions
+    }
+
     func session(id: UUID) -> RecordedSession? {
         log.session(id: id)
     }
 
     private func receive(_ session: RecordedSession) {
         log.upsert(session)
-        sessions = log.sessions
         save()
+    }
+
+    // MARK: Editing
+
+    func renameSession(_ id: UUID, to title: String) {
+        log.renameSession(id, to: title)
+        save()
+    }
+
+    func setName(_ name: String, forValue valueID: UUID, inSession sessionID: UUID) {
+        log.setName(name, forValue: valueID, inSession: sessionID)
+        save()
+    }
+
+    func nameValues(ofLabel labelID: UUID, inSession sessionID: UUID, from text: String) {
+        log.nameValues(ofLabel: labelID, inSession: sessionID, from: text)
+        save()
+    }
+
+    func removeValue(_ valueID: UUID, inSession sessionID: UUID) {
+        log.removeValue(valueID, inSession: sessionID)
+        save()
+    }
+
+    func deleteSession(_ id: UUID) {
+        log.deleteSession(id)
+        save()
+    }
+
+    /// A CSV file of the given sessions, with the separators the iPhone's language expects.
+    func csvFile(for ids: [UUID]) -> CSVFile {
+        let starts = ids.compactMap { log.session(id: $0)?.start }
+        let text = CSVExport.make(log, sessionIDs: ids, decimalSeparator: Locale.current.decimalSeparator ?? ".")
+        return CSVFile(name: CSVExport.fileName(for: ids.count == 1 ? starts.first : nil), text: text)
     }
 
     // MARK: Storage
@@ -120,9 +160,29 @@ final class PhoneStore: NSObject, ObservableObject, WCSessionDelegate {
                 value: ohms, unit: "Ω", text: String(format: "%.2f kΩ", ohms / 1000), range: "15 kΩ"
             ))
         }
+        var demo = ReceivedLog()
         for session in older.sessions + watch.sessions {
-            log.upsert(session)
+            demo.upsert(session)
         }
-        sessions = log.sessions
+        // The older session has been cleaned up already; the newer one shows the watch's guesses.
+        if let cleaned = older.sessions.first {
+            demo.renameSession(cleaned.id, to: "Board rev B")
+            demo.nameValues(ofLabel: resistors.id, inSession: cleaned.id, from: "R1 to R3")
+        }
+        log = demo
+    }
+}
+
+/// A CSV file for the share sheet. It is written only when it is actually shared.
+struct CSVFile: Transferable {
+    let name: String
+    let text: String
+
+    static var transferRepresentation: some TransferRepresentation {
+        FileRepresentation(exportedContentType: .commaSeparatedText) { file in
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent(file.name)
+            try Data(file.text.utf8).write(to: url, options: .atomic)
+            return SentTransferredFile(url)
+        }
     }
 }

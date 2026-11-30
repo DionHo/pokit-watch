@@ -55,7 +55,7 @@ final class SessionTransferTests: XCTestCase {
         XCTAssertLessThan(data.count, SessionTransfer.maximumUserInfoSize)
     }
 
-    func testReceivedLogReplacesAndSorts() {
+    func testReceivedLogReplacesAndSortsAgain() {
         var received = ReceivedLog()
         let later = session(labels: ["later"], at: 3600)
         var earlier = session(labels: ["earlier"])

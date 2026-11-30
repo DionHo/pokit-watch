@@ -57,26 +57,3 @@ public enum SessionTransfer {
         info[kindKey] as? String == sessionKind
     }
 }
-
-/// The sessions the iPhone has received, as it stores them.
-public struct ReceivedLog: Codable, Equatable, Sendable {
-    public var version = 1
-    /// Oldest first.
-    public private(set) var sessions: [RecordedSession] = []
-
-    public init() {}
-
-    /// Adds a session or replaces the copy received earlier.
-    public mutating func upsert(_ session: RecordedSession) {
-        if let index = sessions.firstIndex(where: { $0.id == session.id }) {
-            sessions[index] = session
-        } else {
-            sessions.append(session)
-        }
-        sessions.sort { ($0.start ?? .distantPast) < ($1.start ?? .distantPast) }
-    }
-
-    public func session(id: UUID) -> RecordedSession? {
-        sessions.first { $0.id == id }
-    }
-}
