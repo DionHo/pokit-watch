@@ -24,6 +24,16 @@ final class SeriesLabelTests: XCTestCase {
         XCTAssertEqual(SeriesLabel.names(in: "G12 to G14"), ["G12", "G13", "G14"])
     }
 
+    func testDotFromGermanDictation() {
+        // What German dictation made of "Eingänge G1 bis G3".
+        XCTAssertEqual(SeriesLabel.names(in: "Eingänge, G.1 bis G3"), ["G1", "G2", "G3"])
+        XCTAssertEqual(SeriesLabel.names(in: "G.1 bis G.3"), ["G1", "G2", "G3"])
+        XCTAssertEqual(SeriesLabel.names(in: "G. 1 to G. 2"), ["G1", "G2"])
+        // A dot at the end of a sentence or in a decimal is not a prefix separator.
+        XCTAssertEqual(SeriesLabel.names(in: "Messung G1 bis G2."), ["G1", "G2"])
+        XCTAssertEqual(SeriesLabel.names(in: "Spannung 3.3 bis 5"), [])
+    }
+
     func testPrefixOnlyOnTheFirstItem() {
         XCTAssertEqual(SeriesLabel.names(in: "G1 to 3"), ["G1", "G2", "G3"])
     }

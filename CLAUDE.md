@@ -155,6 +155,12 @@ exist on watchOS 10, and read the surrounding code before editing. Swift languag
     decimal comma when the iPhone's decimal separator is a comma (German Excel), else comma
     and point; UTF-8 with BOM; English column names; the file is written only when shared
     (`CSVFile`, a `Transferable`).
+- Dictation language: apps cannot choose it (`TextFieldLink` has no language option). The
+  owner switches it in the watch's dictation screen; watchOS remembers it per app (found
+  2026-11-30). Observed transcriptions so far: "inputs G1 2G5" and "From G1 2G3" (English),
+  "Eingänge, G.1 bis G3" (German, 0.6.1 reads the dot as nothing). Both sessions arrived on
+  the iPhone, so the transfer works. The owner will collect more transcriptions; the plan is
+  correction suggestions the owner confirms or discards on the watch (not built yet).
 - Offered to the owner, not built: a wrist-down timeout that disconnects independently of
   watchOS's "Return to Clock" setting; quick-start complications for more modes.
 - Oscilloscope and data logger are implemented from the documentation and dokit's byte vectors
