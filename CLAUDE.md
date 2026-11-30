@@ -51,7 +51,9 @@ Nothing Apple-specific can be built locally without a Mac. GitHub Actions is the
   with Apple's cloud-managed certificate during export and uploads; that works (first upload
   2026-11-27). A run takes about 3 minutes, plus Apple's processing before TestFlight offers
   the build. The build number is the UTC time of the run (`yymmddHHMM`), which tells which
-  commit a build in TestFlight came from. Start a run only when the owner asks for it. The run
+  commit a build in TestFlight came from. The owner wants a run as soon as something new is
+  ready to test (standing request since 2026-11-30): start one once CI is green for a change
+  worth trying on the device, and say which build number it got. The run
   summary shows the SDKs that went into the archive and any warnings App Store Connect returned
   with the upload.
 - Toolchain: every job that runs `xcodebuild` (build and TestFlight) runs on GitHub's separate
