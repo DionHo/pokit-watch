@@ -801,6 +801,16 @@
         }
       }
     },
+    "Series: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reihe: %@"
+          }
+        }
+      }
+    },
     "Signal": {
       "localizations": {
         "de": {
@@ -1017,6 +1027,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Was misst du?"
+          }
+        }
+      }
+    },
+    "Without series": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohne Reihe"
           }
         }
       }

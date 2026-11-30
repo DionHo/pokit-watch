@@ -159,9 +159,17 @@ exist on watchOS 10, and read the surrounding code before editing. Swift languag
   owner switches it in the watch's dictation screen; watchOS remembers it per app (found
   2026-11-30). Observed transcriptions so far: "inputs G1 2G5" and "From G1 2G3" (English),
   "Eingänge, G.1 bis G3" (German; 0.6.1, TestFlight build 2611301609, reads the dot as
-  nothing). Both sessions arrived on
-  the iPhone, so the transfer works. The owner will collect more transcriptions; the plan is
-  correction suggestions the owner confirms or discards on the watch (not built yet).
+  nothing). Both sessions arrived on the iPhone, so the transfer works. Second batch from the
+  owner (all in `testOwnersGermanExamples`): "G5 bis sieben", "Aus 3-11", "Ausgänge 3-11",
+  "Eingänge G. Elf bis G.6", "Ausgänge G.7 bis G8", and "Ausgang G. 13, G elf G zwölf und G
+  23-24", which needed lists. 0.6.2 rebuilt `SeriesLabel` as a tokenizer: ranges, lists
+  (comma, und/and; a bare number keeps the letters before it; points without a comma only
+  when both carry letters), one or two letters joined to the number ("G 23" → G23), three
+  letters keep their space ("Pin 3"); `compactText` writes names back as short as the parser
+  reads them. Confirm/discard on the watch, without an extra tap per label: the label line
+  shows the next point ("→ G11 · 1/5"); tapping it shows "Series: …" and offers "Without
+  series" (`MeasurementLog.dropSeries`). The owner may still ask for an explicit confirmation
+  screen after each dictation.
 - Offered to the owner, not built: a wrist-down timeout that disconnects independently of
   watchOS's "Return to Clock" setting; quick-start complications for more modes.
 - Oscilloscope and data logger are implemented from the documentation and dokit's byte vectors

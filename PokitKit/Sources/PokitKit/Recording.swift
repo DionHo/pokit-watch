@@ -157,6 +157,21 @@ public struct MeasurementLog: Codable, Equatable, Sendable {
         return stored
     }
 
+    /// Forgets the series the watch read into a label ("without series" on the watch): no
+    /// expected count, no provisional names. The dictated text stays.
+    @discardableResult
+    public mutating func dropSeries(ofLabel labelID: UUID) -> RecordedLabel? {
+        guard let session = sessions.lastIndex(where: { $0.labels.contains { $0.id == labelID } }),
+              let label = sessions[session].labels.firstIndex(where: { $0.id == labelID }) else {
+            return nil
+        }
+        sessions[session].labels[label].seriesNames = []
+        for index in sessions[session].values.indices where sessions[session].values[index].labelID == labelID {
+            sessions[session].values[index].provisionalName = nil
+        }
+        return sessions[session].labels[label]
+    }
+
     /// Removes a value. The provisional names of later values stay as they are.
     @discardableResult
     public mutating func removeValue(id: UUID) -> Bool {
@@ -172,57 +187,189 @@ public struct MeasurementLog: Codable, Equatable, Sendable {
 
 // MARK: - Series in a label
 
-/// Finds a numbered series in a dictated label, such as "inputs G1 to G5" or "G1 bis G5".
+/// Finds the numbered points a dictated label names: a range ("inputs G1 to G5", "G1 bis G5"),
+/// a list ("G13, G11 und G12"), or both ("G13, G11 und G23-24").
+///
+/// Dictation adds its own noise, all seen on the owner's watch: "to" heard as "2" ("G1 2G5"),
+/// a dot after the letter in German ("G.1"), numbers written as words ("G elf"), spaces
+/// inside a name ("G 23"). The rules below undo exactly that; the dictated text itself is
+/// kept unchanged.
 public enum SeriesLabel {
     /// Longer series are taken for a misheard number.
     public static let maximumCount = 64
 
-    /// Names of the first series in `text`, in the order given ("G5 to G1" counts down).
-    /// Empty if the text names none.
+    /// Names of the first series or list in `text`, in the order given ("G5 to G1" counts
+    /// down). Empty if the text names fewer than two points.
     public static func names(in text: String) -> [String] {
-        let normalized = replacingNumberWords(in: text)
-        let nsText = normalized as NSString
-        let whole = NSRange(location: 0, length: nsText.length)
-        for match in seriesPattern.matches(in: normalized, range: whole) {
-            // Groups: 1 short prefix followed by a space, 2 short prefix followed by a dot,
-            // 3 prefix written together, 4 first number, 5 the word or dash between,
-            // 6/7/8 the second item's prefix, 9 second number.
-            func group(_ number: Int) -> String? {
-                let range = match.range(at: number)
-                return range.location == NSNotFound ? nil : nsText.substring(with: range)
+        let tokens = tokenize(replacingNumberWords(in: text))
+        for start in tokens.indices {
+            if let names = run(from: start, in: tokens), names.count >= 2 {
+                return names
             }
-            let spaced = group(1)
-            // German dictation writes "G1" as "G.1"; the dot was never said.
-            let prefix = spaced ?? group(2) ?? group(3) ?? ""
-            let otherPrefix = group(6) ?? group(7) ?? group(8) ?? ""
-            guard let firstText = group(4), let lastText = group(9),
-                  let first = Int(firstText), let last = Int(lastText) else { continue }
-            // "A1 to B5" is not a series; "G1 to 5" and "G1 to G5" are.
-            guard otherPrefix.isEmpty || otherPrefix.lowercased() == prefix.lowercased() else { continue }
-            // Dictation hears "to" as "2" ("G1 2G5"). That only counts when both items carry
-            // the same letters; "1 2 5" is three numbers.
-            if group(5) == "2", prefix.isEmpty || otherPrefix.isEmpty { continue }
-            let count = abs(last - first) + 1
-            guard count >= 2, count <= maximumCount else { continue }
-            let step = last >= first ? 1 : -1
-            let separator = spaced == nil ? "" : " "
-            return stride(from: first, through: last, by: step).map { "\(prefix)\(separator)\($0)" }
         }
         return []
     }
 
-    /// One or more letters (up to three when separated by a space or a dot, as in "G 1",
-    /// "Pin 3" or "G.1"), a number, a word or dash for "to", and the same again. Numbers
-    /// inside decimals such as "3.3-5" do not count. "2" stands for a misheard "to" when
-    /// letters follow it.
-    private static let seriesPattern: NSRegularExpression = {
-        let item = #"(?:(\p{L}{1,3})\s|(\p{L}{1,3})\.\s?|(\p{L}{0,6}))(\d{1,3})"#
-        let otherItem = item
-        let to = #"\s*(to|too|bis|through|thru|till|until|-|–|—|2(?=\s?\p{L}))\s*"#
-        let pattern = #"(?<![\p{L}\p{N}.,])"# + item + to + otherItem + #"(?![\p{N}]|[.,]\d)"#
+    /// The names as short as `names(in:)` reads them back: runs of three or more as
+    /// "G1 – G5", everything else one by one.
+    public static func compactText(_ names: [String]) -> String {
+        var parts: [String] = []
+        var index = 0
+        while index < names.count {
+            var end = index
+            var step: Int?
+            while end + 1 < names.count,
+                  let current = split(names[end]), let next = split(names[end + 1]),
+                  next.prefix == current.prefix {
+                let difference = next.number - current.number
+                guard abs(difference) == 1, step == nil || step == difference else { break }
+                step = difference
+                end += 1
+            }
+            if end - index >= 2 {
+                parts.append("\(names[index]) – \(names[end])")
+            } else {
+                parts.append(contentsOf: names[index...end])
+            }
+            index = end + 1
+        }
+        return parts.joined(separator: ", ")
+    }
+
+    // MARK: Tokens
+
+    private enum Token {
+        /// A point: letters (possibly none) and a number. `spaced` when a space, not a dot,
+        /// stood between them.
+        case item(prefix: String, spaced: Bool, number: Int)
+        /// "to", "bis", a dash, or a "2" that stands for a misheard "to".
+        case through
+        /// A comma, "und", "and".
+        case and
+        /// Anything else ends a list.
+        case other
+    }
+
+    private static let separatorWords = "to|too|bis|through|thru|till|until|und|and|sowie|plus"
+
+    private static let tokenPattern: NSRegularExpression = {
+        let words = separatorWords
+        // 1: "2" followed by a point ("G1 2G5"), but not by a word such as "bis".
+        let misheardTo = #"(?<![\p{L}\p{N}.,])(2)(?=\s?(?!(?:"# + words + #")[\s.\d])\p{L}{1,3}\.?\s?\d)"#
+        // 2/3: up to three letters, then a space or a dot ("G 23", "G.1", "Pin 3");
+        // 4: letters written together with the number; 5: the number. Separator words are
+        // never letters of a point, and numbers inside decimals ("3.3", "3,3") are not points.
+        // A point may follow a digit directly: the misheard "2" in "G1 2G5" is taken first.
+        let item = #"(?<![\p{L}.,])(?:(?!(?:"# + words + #")[\s.])(\p{L}{1,3})(\s|\.\s?)|(?!(?:"#
+            + words + #")\d)(\p{L}{1,6}))?(\d{1,3})(?![\p{N}]|[.,]\d)"#
+        // 6/7: a range.
+        let through = #"(?<![\p{L}])("# + "to|too|bis|through|thru|till|until" + #")(?![\p{L}])|([-–—])"#
+        // 8/9: a list.
+        let and = #"([,;&+])|(?<![\p{L}])(und|and|sowie|plus)(?![\p{L}])"#
+        // 10: everything else, decimals in one piece.
+        let other = #"(\p{L}+|\p{N}+(?:[.,]\p{N}+)*|\S)"#
+        let pattern = [misheardTo, item, through, and, other].joined(separator: "|")
         // The pattern is constant; failing to compile it is a programming error caught by the tests.
         return try! NSRegularExpression(pattern: pattern, options: [.caseInsensitive])
     }()
+
+    private static func tokenize(_ text: String) -> [Token] {
+        let nsText = text as NSString
+        let matches = tokenPattern.matches(in: text, range: NSRange(location: 0, length: nsText.length))
+        return matches.map { match in
+            func string(_ group: Int) -> String? {
+                let range = match.range(at: group)
+                return range.location == NSNotFound ? nil : nsText.substring(with: range)
+            }
+            if string(1) != nil {
+                return .through
+            }
+            if let numberText = string(5), let number = Int(numberText) {
+                if let prefix = string(2) {
+                    // German dictation writes "G1" as "G.1"; the dot was never said.
+                    return .item(prefix: prefix, spaced: !(string(3) ?? "").contains("."), number: number)
+                }
+                return .item(prefix: string(4) ?? "", spaced: false, number: number)
+            }
+            if string(6) != nil || string(7) != nil {
+                return .through
+            }
+            if string(8) != nil || string(9) != nil {
+                return .and
+            }
+            return .other
+        }
+    }
+
+    /// The names of the list that starts at `start`, or `nil` if it contains something that
+    /// cannot be a series (a range between different letters, a misheard count).
+    private static func run(from start: Int, in tokens: [Token]) -> [String]? {
+        guard case let .item(firstPrefix, firstSpaced, firstNumber) = tokens[start] else { return nil }
+        var prefix = firstPrefix
+        var spaced = firstSpaced
+        var last = firstNumber
+        var names = [name(prefix, spaced, firstNumber)]
+        var index = start + 1
+        while index < tokens.count {
+            switch tokens[index] {
+            case .through:
+                guard index + 1 < tokens.count, case let .item(otherPrefix, _, number) = tokens[index + 1] else {
+                    return names
+                }
+                // "A1 to B5" is not a series; "G1 to 5" and "G1 to G5" are.
+                guard otherPrefix.isEmpty || otherPrefix.lowercased() == prefix.lowercased() else { return nil }
+                if number != last {
+                    guard names.count + abs(number - last) <= maximumCount else { return nil }
+                    let step = number > last ? 1 : -1
+                    for value in stride(from: last + step, through: number, by: step) {
+                        names.append(name(prefix, spaced, value))
+                    }
+                    last = number
+                }
+                index += 2
+            case .and:
+                guard index + 1 < tokens.count, case let .item(otherPrefix, otherSpaced, number) = tokens[index + 1] else {
+                    return names
+                }
+                // A bare number continues with the letters before it ("G13, 14 und 15").
+                if !otherPrefix.isEmpty {
+                    prefix = otherPrefix
+                    spaced = otherSpaced
+                }
+                names.append(name(prefix, spaced, number))
+                last = number
+                guard names.count <= maximumCount else { return nil }
+                index += 2
+            case let .item(otherPrefix, otherSpaced, number):
+                // Dictation sometimes drops the comma ("G elf G zwölf"). Only points that carry
+                // letters count then: "1 2 5" is not a list.
+                guard !prefix.isEmpty, !otherPrefix.isEmpty else { return names }
+                prefix = otherPrefix
+                spaced = otherSpaced
+                names.append(name(prefix, spaced, number))
+                last = number
+                guard names.count <= maximumCount else { return nil }
+                index += 1
+            case .other:
+                return names
+            }
+        }
+        return names
+    }
+
+    /// One or two letters belong to the number ("G 23" is G23); a word keeps its space
+    /// ("Pin 3").
+    private static func name(_ prefix: String, _ spaced: Bool, _ number: Int) -> String {
+        guard !prefix.isEmpty else { return String(number) }
+        return spaced && prefix.count >= 3 ? "\(prefix) \(number)" : "\(prefix)\(number)"
+    }
+
+    /// `G12` → ("G", 12), `Pin 3` → ("Pin ", 3).
+    private static func split(_ name: String) -> (prefix: String, number: Int)? {
+        guard let range = name.range(of: #"\d+$"#, options: .regularExpression),
+              let number = Int(name[range]) else { return nil }
+        return (String(name[..<range.lowerBound]), number)
+    }
 
     /// Dictation sometimes writes small numbers as words ("G one to G five").
     private static let numberWords: [String: Int] = [

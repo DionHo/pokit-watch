@@ -85,6 +85,23 @@ final class Recorder: ObservableObject {
         latest = nil
     }
 
+    /// Forgets the series read into the active label, for when the watch misunderstood it:
+    /// no more provisional names or expected count. The dictated text stays.
+    func dropSeries() {
+        guard let label = activeLabel, !label.seriesNames.isEmpty,
+              let updated = log.dropSeries(ofLabel: label.id) else { return }
+        activeLabel = updated
+        activeValues = activeValues.map { value in
+            var value = value
+            value.provisionalName = nil
+            return value
+        }
+        asksForNextLabel = false
+        sessions = log.sessions
+        save()
+        sendSession(containing: label.id)
+    }
+
     /// Takes back the value saved last under the active label.
     func removeLastValue() {
         guard let last = activeValues.last, log.removeValue(id: last.id) else { return }

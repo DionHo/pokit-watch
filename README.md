@@ -36,8 +36,9 @@ app and shows the measurement log the watch sends over.
 - Hold (tap the value, or press the button on a Pokit Pro), running min/max.
 - **Measurement log**: tap the microphone in the top-right corner and say what you are about
   to measure ("inputs G1 to G5"). Steady readings are then saved under that label, each with a
-  tap on the wrist, until you dictate the next label or leave the app. A series such as
-  "G1 to G5" names the values provisionally and asks for the next label after the fifth.
+  tap on the wrist, until you dictate the next label or leave the app. A series or list such
+  as "G1 to G5" or "G13, G11 und G23-24" names the values provisionally, shows which point
+  comes next and asks for the next label after the last one.
   The watch sends the log to the iPhone app, which lists every session with the labels as
   dictated and the values under them. There the values get their final names (one by one, or
   "G1 to G5" for a whole label), false detections are swiped away, sessions are renamed or

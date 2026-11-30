@@ -34,13 +34,54 @@ final class SeriesLabelTests: XCTestCase {
         XCTAssertEqual(SeriesLabel.names(in: "Spannung 3.3 bis 5"), [])
     }
 
+    /// Everything the owner dictated on 2026-11-30, with what was meant.
+    func testOwnersGermanExamples() {
+        XCTAssertEqual(SeriesLabel.names(in: "G5 bis sieben"), ["G5", "G6", "G7"])
+        XCTAssertEqual(SeriesLabel.names(in: "Aus 3-11"), (3...11).map { "Aus \($0)" })
+        XCTAssertEqual(SeriesLabel.names(in: "Ausgänge 3-11"), (3...11).map { "\($0)" })
+        XCTAssertEqual(SeriesLabel.names(in: "Eingänge G. Elf bis G.6"), ["G11", "G10", "G9", "G8", "G7", "G6"])
+        XCTAssertEqual(SeriesLabel.names(in: "Ausgänge G.7 bis G8"), ["G7", "G8"])
+        XCTAssertEqual(
+            SeriesLabel.names(in: "Ausgang G. 13, G elf G zwölf und G 23-24"),
+            ["G13", "G11", "G12", "G23", "G24"]
+        )
+        XCTAssertEqual(SeriesLabel.names(in: "From G1 2G3"), ["G1", "G2", "G3"])
+    }
+
+    func testLists() {
+        XCTAssertEqual(SeriesLabel.names(in: "G13, 14 und 15"), ["G13", "G14", "G15"])
+        XCTAssertEqual(SeriesLabel.names(in: "R1, C3 und L2"), ["R1", "C3", "L2"])
+        XCTAssertEqual(SeriesLabel.names(in: "Kanal 1 und 2"), ["1", "2"])
+        XCTAssertEqual(SeriesLabel.names(in: "G1 to G3 and G7"), ["G1", "G2", "G3", "G7"])
+        XCTAssertEqual(SeriesLabel.names(in: "Kanal 2 bis 4"), ["2", "3", "4"])
+        // Ordinary sentences with numbers are not lists.
+        XCTAssertEqual(SeriesLabel.names(in: "Messung 2 von 3"), [])
+        XCTAssertEqual(SeriesLabel.names(in: "Spannung 3,3 und 5 V"), [])
+        XCTAssertEqual(SeriesLabel.names(in: "VCC und GND"), [])
+    }
+
+    func testCompactTextReadsBackTheSameNames() {
+        let cases: [([String], String)] = [
+            (["G1", "G2", "G3", "G4", "G5"], "G1 – G5"),
+            (["G13", "G11", "G12", "G23", "G24"], "G13, G11, G12, G23, G24"),
+            (["G11", "G10", "G9", "G8", "G7", "G6"], "G11 – G6"),
+            ((3...11).map { "Aus \($0)" }, "Aus 3 – Aus 11"),
+            (["G1", "G2", "G4", "G5", "G6"], "G1, G2, G4 – G6"),
+            (["R1", "C3", "L2"], "R1, C3, L2"),
+        ]
+        for (names, text) in cases {
+            XCTAssertEqual(SeriesLabel.compactText(names), text)
+            XCTAssertEqual(SeriesLabel.names(in: text), names, text)
+        }
+    }
+
     func testPrefixOnlyOnTheFirstItem() {
         XCTAssertEqual(SeriesLabel.names(in: "G1 to 3"), ["G1", "G2", "G3"])
     }
 
-    func testSpacedPrefixIsKept() {
+    func testShortPrefixJoinsItsNumberAndAWordKeepsItsSpace() {
         XCTAssertEqual(SeriesLabel.names(in: "Pin 3 to 5"), ["Pin 3", "Pin 4", "Pin 5"])
-        XCTAssertEqual(SeriesLabel.names(in: "G 1 to G 3"), ["G 1", "G 2", "G 3"])
+        XCTAssertEqual(SeriesLabel.names(in: "G 1 to G 3"), ["G1", "G2", "G3"])
     }
 
     func testPlainNumbers() {
@@ -52,7 +93,7 @@ final class SeriesLabelTests: XCTestCase {
     }
 
     func testNumberWords() {
-        XCTAssertEqual(SeriesLabel.names(in: "G one to G three"), ["G 1", "G 2", "G 3"])
+        XCTAssertEqual(SeriesLabel.names(in: "G one to G three"), ["G1", "G2", "G3"])
         XCTAssertEqual(SeriesLabel.names(in: "Eingang eins bis drei"), ["1", "2", "3"])
         // Only whole words count.
         XCTAssertEqual(SeriesLabel.replacingNumberWords(in: "Achtung acht"), "Achtung 8")
@@ -70,7 +111,8 @@ final class SeriesLabelTests: XCTestCase {
 
     func testFirstSeriesWins() {
         XCTAssertEqual(SeriesLabel.names(in: "A1 to B2 then G1 to G2"), ["G1", "G2"])
-        XCTAssertEqual(SeriesLabel.names(in: "G1 to G2 and H1 to H3"), ["G1", "G2"])
+        // Two ranges joined by "and" make one list.
+        XCTAssertEqual(SeriesLabel.names(in: "G1 to G2 and H1 to H3"), ["G1", "G2", "H1", "H2", "H3"])
     }
 }
 
@@ -120,6 +162,18 @@ final class MeasurementLogTests: XCTestCase {
         log.addLabel("C", at: start.addingTimeInterval(60 + 29 * 60 + 31 * 60))
         XCTAssertEqual(log.sessions.count, 2)
         XCTAssertEqual(log.sessions.map { $0.labels.map(\.text) }, [["A", "B"], ["C"]])
+    }
+
+    func testDroppingTheSeries() throws {
+        var log = MeasurementLog()
+        let label = log.addLabel("G1 to G3", at: start)
+        log.addValue(value(1, label: label, after: 1))
+        let dropped = try XCTUnwrap(log.dropSeries(ofLabel: label.id))
+        XCTAssertEqual(dropped.seriesNames, [])
+        XCTAssertNil(dropped.expectedCount)
+        XCTAssertEqual(dropped.text, "G1 to G3")
+        XCTAssertNil(log.sessions[0].values[0].provisionalName)
+        XCTAssertNil(log.addValue(value(2, label: label, after: 2))?.provisionalName)
     }
 
     func testRemovingAValue() throws {

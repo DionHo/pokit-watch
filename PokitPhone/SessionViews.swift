@@ -239,12 +239,10 @@ struct SessionDetailView: View {
         return Text(session.start ?? Date(), format: .dateTime.day().month().hour().minute())
     }
 
-    /// "G1 to G5" for a label that names a series, otherwise the label as dictated.
+    /// The series the watch read into the label ("G1 – G5", "G13, G11, G12"), otherwise the
+    /// label as dictated.
     private func suggestedNames(for label: RecordedLabel) -> String {
-        if let first = label.seriesNames.first, let last = label.seriesNames.last {
-            return "\(first) – \(last)"
-        }
-        return label.text
+        label.seriesNames.isEmpty ? label.text : SeriesLabel.compactText(label.seriesNames)
     }
 
     private var alertTitle: LocalizedStringKey {
@@ -291,8 +289,9 @@ private struct LabelHeader: View {
                     .foregroundStyle(.primary)
                 HStack(spacing: 4) {
                     Text(label.time, format: .dateTime.hour().minute().second())
-                    if let first = label.seriesNames.first, let last = label.seriesNames.last {
-                        Text(verbatim: "· \(first)…\(last)")
+                    if !label.seriesNames.isEmpty {
+                        Text(verbatim: "· \(SeriesLabel.compactText(label.seriesNames))")
+                            .lineLimit(2)
                     }
                 }
                 .font(.caption)

@@ -56,8 +56,18 @@ struct MeterView: View {
                     Text("Remove \(describe(last))")
                 }
             }
+            if recorder.activeLabel?.seriesNames.isEmpty == false {
+                // The watch misread the label: keep it, but without names and count.
+                Button("Without series") {
+                    recorder.dropSeries()
+                }
+            }
             Button("Stop saving") {
                 recorder.stop()
+            }
+        } message: {
+            if let names = recorder.activeLabel?.seriesNames, !names.isEmpty {
+                Text("Series: \(SeriesLabel.compactText(names))")
             }
         }
         .sheet(isPresented: $recorder.asksForNextLabel) {

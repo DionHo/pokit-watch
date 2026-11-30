@@ -22,7 +22,8 @@ struct LabelButton: View {
     }
 }
 
-/// The line under the value while saving is on: the label and how many values it has.
+/// The line under the value while saving is on: within a series the name the next value
+/// will get (the point to measure next), otherwise the label; and how many values it has.
 struct ActiveLabelLine: View {
     let label: RecordedLabel
     let count: Int
@@ -31,13 +32,20 @@ struct ActiveLabelLine: View {
         HStack(spacing: 3) {
             Image(systemName: "mic.fill")
                 .foregroundStyle(.red)
-            Text(verbatim: label.text)
+            Text(verbatim: headline)
                 .lineLimit(1)
             Text(verbatim: countText)
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
                 .layoutPriority(1)
         }
+    }
+
+    private var headline: String {
+        if count < label.seriesNames.count {
+            return "→ \(label.seriesNames[count])"
+        }
+        return label.text
     }
 
     private var countText: String {
