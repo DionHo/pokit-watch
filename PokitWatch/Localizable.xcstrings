@@ -711,6 +711,16 @@
         }
       }
     },
+    "Saved": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gespeichert"
+          }
+        }
+      }
+    },
     "Saved values": {
       "localizations": {
         "de": {

@@ -117,7 +117,8 @@ struct RecordingsView: View {
                 Text("Tap the microphone on the measuring screen and say what you measure next. Steady readings are saved under it until you leave the app. Press and hold the value to save it at once.")
             }
         }
-        .navigationTitle("Saved values")
+        // Short: a longer title scrolls in the top bar.
+        .navigationTitle("Saved")
     }
 }
 
