@@ -162,7 +162,8 @@ exist on watchOS 10, and read the surrounding code before editing. Swift languag
   nothing). Both sessions arrived on the iPhone, so the transfer works. Second batch from the
   owner (all in `testOwnersGermanExamples`): "G5 bis sieben", "Aus 3-11", "Ausgänge 3-11",
   "Eingänge G. Elf bis G.6", "Ausgänge G.7 bis G8", and "Ausgang G. 13, G elf G zwölf und G
-  23-24", which needed lists. 0.6.2 rebuilt `SeriesLabel` as a tokenizer: ranges, lists
+  23-24", which needed lists. 0.6.2 (TestFlight build 2611301658) rebuilt `SeriesLabel` as a
+  tokenizer: ranges, lists
   (comma, und/and; a bare number keeps the letters before it; points without a comma only
   when both carry letters), one or two letters joined to the number ("G 23" → G23), three
   letters keep their space ("Pin 3"); `compactText` writes names back as short as the parser
