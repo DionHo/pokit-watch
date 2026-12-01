@@ -41,6 +41,16 @@
         }
       }
     },
+    "All %lld values saved.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle %lld Werte gespeichert."
+          }
+        }
+      }
+    },
     "Allow Bluetooth for Wristmeter under Settings › Privacy & Security › Bluetooth.": {
       "localizations": {
         "de": {
@@ -281,6 +291,16 @@
         }
       }
     },
+    "Dictate a label": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bezeichnung diktieren"
+          }
+        }
+      }
+    },
     "Diode": {
       "localizations": {
         "de": {
@@ -411,6 +431,16 @@
         }
       }
     },
+    "Keep measuring": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weiter messen"
+          }
+        }
+      }
+    },
     "Level": {
       "localizations": {
         "de": {
@@ -521,12 +551,32 @@
         }
       }
     },
+    "Next label": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nächste Bezeichnung"
+          }
+        }
+      }
+    },
     "No samples yet": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Noch keine Messwerte"
+          }
+        }
+      }
+    },
+    "Not on iPhone yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch nicht auf dem iPhone"
           }
         }
       }
@@ -551,6 +601,16 @@
         }
       }
     },
+    "Nothing saved yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch nichts gespeichert"
+          }
+        }
+      }
+    },
     "Off": {
       "localizations": {
         "de": {
@@ -567,6 +627,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Batteriebetrieb"
+          }
+        }
+      }
+    },
+    "On iPhone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf dem iPhone"
           }
         }
       }
@@ -621,6 +691,16 @@
         }
       }
     },
+    "Remove %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ entfernen"
+          }
+        }
+      }
+    },
     "Resistance": {
       "localizations": {
         "de": {
@@ -647,6 +727,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Messwerte"
+          }
+        }
+      }
+    },
+    "Saved": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gespeichert"
+          }
+        }
+      }
+    },
+    "Saved values": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gespeicherte Werte"
           }
         }
       }
@@ -701,6 +801,16 @@
         }
       }
     },
+    "Series: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reihe: %@"
+          }
+        }
+      }
+    },
     "Signal": {
       "localizations": {
         "de": {
@@ -751,6 +861,16 @@
         }
       }
     },
+    "Stop saving": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speichern beenden"
+          }
+        }
+      }
+    },
     "Switch": {
       "localizations": {
         "de": {
@@ -777,6 +897,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tippe auf ein Gerät, um es zu verbinden. Die Uhr merkt es sich."
+          }
+        }
+      }
+    },
+    "Tap the microphone on the measuring screen and say what you measure next. Steady readings are saved under it until you leave the app. Press and hold the value to save it at once. The first label of a session names the board; it goes in front of the names.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippe auf dem Messbildschirm auf das Mikrofon und sag, was du als Nächstes misst. Stabile Messwerte werden darunter gespeichert, bis du die App verlässt. Halte den Wert gedrückt, um ihn sofort zu speichern. Die erste Bezeichnung einer Sitzung benennt das Board; es steht vor den Namen."
           }
         }
       }
@@ -887,6 +1017,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Warte auf Trigger …"
+          }
+        }
+      }
+    },
+    "What are you measuring?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was misst du?"
+          }
+        }
+      }
+    },
+    "Without series": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohne Reihe"
           }
         }
       }

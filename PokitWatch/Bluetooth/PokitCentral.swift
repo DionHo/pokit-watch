@@ -95,6 +95,8 @@ final class PokitCentral: NSObject, ObservableObject {
     let scope = ScopeState()
     let logger = LoggerState()
     let diagnostics = DiagnosticsLog()
+    /// Dictated labels and the readings saved under them. The demo keeps it in memory.
+    let recorder = Recorder(persistent: UserDefaults.standard.string(forKey: DemoMeter.argument) == nil)
 
     // MARK: Private state
 
@@ -356,6 +358,7 @@ final class PokitCentral: NSObject, ObservableObject {
         }
         meter.reset(for: newMode)
         hadContinuity = false
+        recorder.measurementChanged()
         markLinkFresh()
         applySettings()
     }
@@ -364,8 +367,20 @@ final class PokitCentral: NSObject, ObservableObject {
         range = newRange
         meter.statistics.reset()
         meter.modeWasRejected = false
+        recorder.measurementChanged()
         markLinkFresh()
         applySettings()
+    }
+
+    /// Starts saving steady readings under a dictated label.
+    func beginLabel(_ text: String) {
+        recorder.begin(text, device: device?.name)
+    }
+
+    /// Saves the current reading under the active label right away.
+    func saveReadingNow() {
+        guard tool == .meter else { return }
+        recorder.saveNow()
     }
 
     func toggleHold() {
@@ -526,6 +541,10 @@ final class PokitCentral: NSObject, ObservableObject {
     func setAppActive(_ active: Bool) {
         guard active != appIsActive else { return }
         appIsActive = active
+        if !active {
+            // Values measured after coming back may have nothing to do with the label.
+            recorder.stop()
+        }
         guard demo == nil else { return }
         if active {
             diagnostics.add("on screen")
@@ -1202,6 +1221,9 @@ final class PokitCentral: NSObject, ObservableObject {
         if display.condition == .normal {
             meter.statistics.add(reading.value)
         }
+        if recorder.isRecording, demo == nil {
+            recorder.observe(reading: reading, display: display, mode: mode, at: now)
+        }
     }
 
     /// The Pokit has no beeper, so continuity is signalled on the wrist.
@@ -1323,7 +1345,7 @@ final class PokitCentral: NSObject, ObservableObject {
 /// A made-up meter for the simulator, which has no Bluetooth. Launch the app with
 /// `-PokitDemo meter`, `-PokitDemo pro` or `-PokitDemo list` to try the UI or take screenshots;
 /// add `-meter.mode 7` (a `MultimeterMode` raw value) to start in a particular mode and
-/// `-PokitDemoScreen modes|ranges|device` to open one of the sub-screens right away.
+/// `-PokitDemoScreen modes|ranges|device|record|saved` to open one of the sub-screens right away.
 private final class DemoMeter {
     static let argument = "PokitDemo"
 
@@ -1448,6 +1470,9 @@ extension PokitCentral {
         self.demo = demo
         bluetooth = .ready
         demo.start(scenario: scenario, central: self)
+        if ["record", "saved"].contains(defaults.string(forKey: "PokitDemoScreen") ?? "") {
+            recorder.loadDemo(device: device?.name)
+        }
     }
 
     fileprivate func demoShowList(_ devices: [DiscoveredPokit]) {
@@ -1666,7 +1691,13 @@ extension PokitCentral: CBPeripheralDelegate {
             // The button on the Pokit Pro doubles as a remote "hold" key.
             if ButtonEvent(data: data) == .pressed, phase == .ready, appIsActive {
                 switch tool {
-                case .meter: toggleHold()
+                case .meter:
+                    // While a label is active the button saves the reading instead.
+                    if recorder.isRecording {
+                        saveReadingNow()
+                    } else {
+                        toggleHold()
+                    }
                 case .scope: toggleScopeRunning()
                 case .logger: break
                 }

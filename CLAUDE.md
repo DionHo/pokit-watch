@@ -10,11 +10,15 @@ the Apple Watch. The owner has a Windows PC, an iPhone and an Apple Watch, and *
 - `PokitWatch/` – the watch app. `Bluetooth/PokitCentral.swift` is the connection state machine
   (scan, connect, auto-reconnect, watchdog, background/foreground) and drives the three tools:
   multimeter, oscilloscope, data logger (`tool`; state in `ToolStates.swift`). `Views/` is SwiftUI.
+- `PokitWatch/Recording/Recorder.swift` – the measurement log on the watch (see "Measurement
+  log" below). Its data model, the series parser and the steadiness rules are in
+  `PokitKit/Sources/PokitKit/Recording.swift`, unit-tested.
 - `PokitWidgets/` – WidgetKit extension: complications for the watch face and the Smart Stack.
   They only launch the app, plain or in a given mode (`QuickStartLink` in PokitKit carries the
   mode to `RootView.onOpenURL`); no data is shared with the app (that would need an app group).
   Complications cannot be rendered in CI, so their layout is unverified until the owner looks.
-- `PokitPhone/` – minimal iOS host app; it only exists to carry the watch app.
+- `PokitPhone/` – iOS app. It carries the watch app and shows the measurement log the watch
+  sends (`PhoneStore` receives over WatchConnectivity; `SessionViews.swift`).
 - `project.yml` – XcodeGen definition. The `.xcodeproj` and the `Info.plist` files are generated.
 - `docs/PROTOCOL.md` – byte-level protocol reference with sources. Read it before touching the
   protocol or adding the oscilloscope / data logger.
@@ -38,14 +42,18 @@ Nothing Apple-specific can be built locally without a Mac. GitHub Actions is the
   `docs/screenshots/` on that branch. Pull before the next push. Use it for UI changes only;
   the screenshots are the only way to see the UI without a device.
 - The simulator has no Bluetooth. The app has a demo mode for it: launch arguments
-  `-PokitDemo meter|pro|list`, `-meter.mode <raw value>`, `-PokitDemoScreen modes|ranges|device|log`,
-  `-PokitDemoTool scope|logger`.
+  `-PokitDemo meter|pro|list`, `-meter.mode <raw value>`,
+  `-PokitDemoScreen modes|ranges|device|log|record|saved`, `-PokitDemoTool scope|logger`.
+  The iPhone app takes `-PhoneDemo list|detail`; CI screenshots it as `phone-*.png` on an
+  iPhone of the newest iOS runtime.
 - `.github/workflows/testflight.yml` is started by hand (pick the branch to ship) and needs the
   Apple Developer secrets, which are set in this repository. It archives unsigned, then signs
   with Apple's cloud-managed certificate during export and uploads; that works (first upload
   2026-11-27). A run takes about 3 minutes, plus Apple's processing before TestFlight offers
   the build. The build number is the UTC time of the run (`yymmddHHMM`), which tells which
-  commit a build in TestFlight came from. Start a run only when the owner asks for it. The run
+  commit a build in TestFlight came from. The owner wants a run as soon as something new is
+  ready to test (standing request since 2026-11-30): start one once CI is green for a change
+  worth trying on the device, and say which build number it got. The run
   summary shows the SDKs that went into the archive and any warnings App Store Connect returned
   with the upload.
 - Toolchain: every job that runs `xcodebuild` (build and TestFlight) runs on GitHub's separate
@@ -102,12 +110,90 @@ exist on watchOS 10, and read the surrounding code before editing. Swift languag
   showed the screens fine). If any of it is wanted again, start over in small steps and have
   each one tried on the watch. The 0.3.1 build is still listed in TestFlight.
 - 0.3.2 (build 2611290615, uploaded 2026-11-29) is the code of 0.3.0 built with the 27 SDK,
-  numbered to sort above 0.3.1 in TestFlight. Not yet installed by the owner. The next version
-  has to be 0.3.3 or higher.
+  numbered to sort above 0.3.1 in TestFlight. Superseded by 0.4.0.
 - `main` has everything up to and including 0.3.2 (PR #2: rename and docs, PR #3: 0.3.0,
-  PR #4: the Xcode 27 toolchain). New work goes on the work branch and reaches `main` when the
+  PR #4: the Xcode 27 toolchain, PR #5: Node.js 24 actions, Swift 6.4 on Linux, deprecation
+  check). New work goes on the work branch and reaches `main` when the
   owner asks for it. The owner may let a PR be merged without review; GitHub refuses an approval
   from this session because PRs are opened under the owner's account, and `main` needs none.
+- Measurement log. Step 1 (watch) is 0.4.0, TestFlight build 2611301154: the owner tried it;
+  dictation wrote "inputs G1 to G5" as "inputs G1 2G5", so the series parser also reads a "2"
+  between two items with the same letters as "to". Step 2 (0.5.0, TestFlight build 2611301325,
+  not yet tried on a device): every
+  change to a session is sent to the iPhone (`PhoneLink`: `transferUserInfo`, or a file above
+  60 KB; outstanding transfers for the same session are cancelled first; sessions not yet
+  delivered are kept in UserDefaults and sent again on the next start, and the watch's list
+  says "On iPhone" / "Not on iPhone yet"). The iPhone app lists the sessions and shows each
+  label as dictated with its values; it stores them in Application Support and replaces a
+  session that arrives again. Agreed with the owner on 2026-11-30:
+  - A microphone button in the meter screen's top-right corner (`.topBarTrailing`), always
+    there, no separate log mode. A tap opens the system text input (dictation) through
+    `TextFieldLink`; the owner first asked for tap-and-hold, but dictation cannot be started
+    that way and hold-to-talk audio could not be read on the watch (no speech recognition on
+    watchOS), so the owner chose the tap.
+  - After a label, steady readings are saved automatically (`StableReadingDetector`: about
+    1 s within a small band; the next save needs the reading to move away first, e.g. probes
+    lifted). Readings that look like lifted probes (≈0 V/A/F, overload) are never saved
+    automatically. Manual save: Pokit Pro button (instead of hold while a label is active)
+    and a long press on the value.
+  - The dictated text is kept unchanged. A series in it ("G1 to G5", "bis", number words)
+    gives provisional names in order and the expected count; after the last one the watch
+    asks for the next label (sheet with dictation, keep measuring, stop). The owner may take
+    several readings per label; the real naming and cleanup happen on the iPhone.
+  - Saving stops when the app leaves the screen (background, not wrist-down). A label after
+    more than 30 minutes without activity starts a new session. Sessions are named, cleaned
+    up or deleted on the iPhone, not on the watch.
+  - Step 3 (0.6.0, TestFlight build 2611301409, not yet tried on a device; built while the
+    owner tested 0.5.0, at their request): editing on the
+    iPhone. `ReceivedLog` keeps `SessionEdits` per session apart from the received data
+    (title, names by value ID, removed value IDs) plus tombstones for deleted sessions, so a
+    resend from the watch replaces the session without losing edits or reviving deletions.
+    Names given on the iPhone are shown in the primary colour, the watch's guesses in grey.
+    "Name values" on a label takes a series ("G1 – G5", parsed by `SeriesLabel`) for the
+    remaining values in order, or one name for all. Removed values are only hidden; there is
+    no UI to restore them yet. CSV export (`CSVExport`) per session or for all: semicolon and
+    decimal comma when the iPhone's decimal separator is a comma (German Excel), else comma
+    and point; UTF-8 with BOM; English column names; the file is written only when shared
+    (`CSVFile`, a `Transferable`).
+- Dictation language: apps cannot choose it (`TextFieldLink` has no language option). The
+  owner switches it in the watch's dictation screen; watchOS remembers it per app (found
+  2026-11-30). Observed transcriptions so far: "inputs G1 2G5" and "From G1 2G3" (English),
+  "Eingänge, G.1 bis G3" (German; 0.6.1, TestFlight build 2611301609, reads the dot as
+  nothing). Both sessions arrived on the iPhone, so the transfer works. Second batch from the
+  owner (all in `testOwnersGermanExamples`): "G5 bis sieben", "Aus 3-11", "Ausgänge 3-11",
+  "Eingänge G. Elf bis G.6", "Ausgänge G.7 bis G8", and "Ausgang G. 13, G elf G zwölf und G
+  23-24", which needed lists. 0.6.2 (TestFlight build 2611301658) rebuilt `SeriesLabel` as a
+  tokenizer: ranges, lists
+  (comma, und/and; a bare number keeps the letters before it; points without a comma only
+  when both carry letters), one or two letters joined to the number ("G 23" → G23), three
+  letters keep their space ("Pin 3"); `compactText` writes names back as short as the parser
+  reads them. Confirm/discard on the watch, without an extra tap per label: the label line
+  shows the next point ("→ G11 · 1/5"); tapping it shows "Series: …" and offers "Without
+  series" (`MeasurementLog.dropSeries`). The owner may still ask for an explicit confirmation
+  screen after each dictation. 0.6.3: board names with digits ("M5StickS3", "ESP32") are not
+  points; points without a comma only join when they share their letters.
+- Boards (0.7.0, TestFlight build 2611301804; the owner tried it and renamed titles on the
+  iPhone successfully; owner's choices on
+  2026-11-30; 0.6.3 was never uploaded, its run was cancelled in favour of 0.7.0): the first
+  label of a session names the board
+  (`RecordedLabel.isBoard`, set in `MeasurementLog.addLabel`), unless it names a series itself
+  (then the session has none; guards against a forgotten board). It applies to that session
+  only and goes in front of every value name ("M5StickS3 G1") on the watch's list, the
+  iPhone and in the CSV Name column; it is stored once and prefixed when shown
+  (`RecordedSession.name(_:onBoard:)`, `ReceivedLog.displayName`), so a correction on the
+  iPhone (`SessionEdits.board`, empty = no board) renames every value. The iPhone uses the
+  board as the session title when none was given. The owner did not want a separate CSV
+  column or a keyword ("Board …") to mark it.
+- Cutting sessions on the iPhone (0.7.1, TestFlight build 2612012109, not yet tried on a
+  device; after the owner's continuity check at a USB port and
+  a battery check landed in one session, the first label taken for the board): a scissors
+  menu on each label (not the first of its session) starts a new session there; the session
+  menu joins a cut-off part back and names the board of any session. `ReceivedLog` keeps the
+  received sessions as sent and shows *parts* (`sessions` is computed): part ID = received
+  session ID for the first part, the starting label's ID for later ones. Titles, boards and
+  deletions are per part; value names and removals stay keyed by the received session, so
+  they survive cutting and joining. Cuts are label IDs in `splits`; what the watch adds later
+  goes to the last part. A board label whose board was emptied shows as an ordinary label.
 - Offered to the owner, not built: a wrist-down timeout that disconnects independently of
   watchOS's "Return to Clock" setting; quick-start complications for more modes.
 - Oscilloscope and data logger are implemented from the documentation and dokit's byte vectors

@@ -3,7 +3,8 @@
 Use a [Pokit](https://www.pokitinnovations.com/) multimeter on the Apple Watch directly, without a phone.
 
 The watch app, called **Wristmeter**, talks to a **Pokit Meter** or **Pokit Pro** over Bluetooth LE
-and shows the reading on your wrist. The iPhone is only needed to install the app.
+and shows the reading on your wrist. Measuring needs no iPhone; the iPhone app installs the watch
+app and shows the measurement log the watch sends over.
 
 > Unofficial project, not affiliated with or endorsed by Pokit Innovations. "Pokit" is their
 > trademark and is used here only to say which meters the app works with. Measuring mains or other dangerous
@@ -33,6 +34,18 @@ and shows the reading on your wrist. The iPhone is only needed to install the ap
 - **Continuity on the wrist**: haptic tap and a green screen while there is continuity
   (the Pokit itself has no beeper).
 - Hold (tap the value, or press the button on a Pokit Pro), running min/max.
+- **Measurement log**: tap the microphone in the top-right corner and say what you are about
+  to measure ("inputs G1 to G5"). Steady readings are then saved under that label, each with a
+  tap on the wrist, until you dictate the next label or leave the app. A series or list such
+  as "G1 to G5" or "G13, G11 und G23-24" names the values provisionally, shows which point
+  comes next and asks for the next label after the last one. The first label of a session
+  names the board ("M5StickS3", "Roboterschrank E/As"); it goes in front of every name
+  ("M5StickS3 G1") and can be corrected on the iPhone. If two jobs ended up in one session,
+  the iPhone starts a new session from any label and can join them back.
+  The watch sends the log to the iPhone app, which lists every session with the labels as
+  dictated and the values under them. There the values get their final names (one by one, or
+  "G1 to G5" for a whole label), false detections are swiped away, sessions are renamed or
+  deleted, and a session or all of them can be shared as a CSV file for a spreadsheet.
 - **Oscilloscope**: DC/AC voltage and current over 1 ms to 1 s, free-running or triggered on
   an edge, with peak-to-peak and frequency. The range follows the signal on its own.
 - **Data logger**: start a recording on the Pokit (voltage, current or temperature, every
@@ -52,6 +65,11 @@ asks the meter again and, if the link is really dead, reconnects from scratch.
    the value (or the pause button) to hold. The battery icon opens the device page.
 4. The oscilloscope and the data logger are at the end of the mode list. In the oscilloscope,
    tap the waveform to hold it and the left button for signal, range, time span and trigger.
+5. To log what you measure, tap the microphone (top right) and dictate a label. A value is
+   saved once it has been steady for about a second; lift the probes (or move to a different
+   value) before the next one. Press and hold the value, or the button on a Pokit Pro, to save
+   a reading that never settles. Tap the label line under the value to take back the last
+   value or to stop saving. The device page lists everything saved under *Saved values*.
 
 If something does not work, the device page (battery icon) has a *Diagnostics* entry at the
 bottom: a short record of what the app sent and what the meter answered. A screenshot of it
@@ -97,7 +115,7 @@ pick your team for both targets and run the `PokitWatch` scheme on your iPhone/w
 | `PokitKit/` | Swift package with the Pokit protocol: UUIDs, settings/reading/status encoding, range tables for Meter and Pro, value formatting. No Apple frameworks, so it is unit-tested on Linux too. |
 | `PokitWatch/` | The watchOS app (SwiftUI + CoreBluetooth). `Bluetooth/PokitCentral.swift` owns the connection. |
 | `PokitWidgets/` | WidgetKit extension with the complications. They only launch the app, optionally in a given mode. |
-| `PokitPhone/` | Minimal iOS host app. It exists because TestFlight delivers watch apps inside an iOS app. |
+| `PokitPhone/` | iOS app. It carries the watch app (TestFlight delivers watch apps inside an iOS app) and shows the measurement log received from the watch. |
 | `project.yml` | [XcodeGen](https://github.com/yonaskolb/XcodeGen) definition; the Xcode project is generated, not committed. |
 | `.github/workflows/build.yml` | Tests and unsigned builds on every push. |
 | `.github/workflows/testflight.yml` | Manual: sign and upload to TestFlight. |

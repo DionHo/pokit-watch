@@ -1,12 +1,262 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%lld values": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld value"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld values"
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Wert"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Werte"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "About": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Info"
+          }
+        }
+      }
+    },
+    "Board": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Board"
+          }
+        }
+      }
+    },
+    "Cancel": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abbrechen"
+          }
+        }
+      }
+    },
+    "Change": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ändern"
+          }
+        }
+      }
+    },
+    "Delete": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Löschen"
+          }
+        }
+      }
+    },
+    "Delete session": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sitzung löschen"
+          }
+        }
+      }
+    },
+    "Delete this session?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Sitzung löschen?"
+          }
+        }
+      }
+    },
+    "Grey names are the watch's guesses. Tap a value to name it, swipe it to remove it. “Name values” names all values of a label at once, the scissors start a new session from that label. The board, the first label of a session, goes in front of every name.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Graue Namen sind Vorschläge der Uhr. Tippe auf einen Wert, um ihn zu benennen, wische ihn weg, um ihn zu entfernen. „Werte benennen“ benennt alle Werte einer Bezeichnung auf einmal, die Schere beginnt ab dieser Bezeichnung eine neue Sitzung. Das Board, die erste Bezeichnung einer Sitzung, steht vor jedem Namen."
+          }
+        }
+      }
+    },
+    "Join with previous session": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit vorheriger Sitzung zusammenführen"
+          }
+        }
+      }
+    },
+    "Leave empty to show the date.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leer lassen, um das Datum anzuzeigen."
+          }
+        }
+      }
+    },
+    "Leave empty to use the watch's guess.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leer lassen, um den Vorschlag der Uhr zu verwenden."
+          }
+        }
+      }
+    },
+    "Name": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name"
+          }
+        }
+      }
+    },
+    "Name the board": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Board benennen"
+          }
+        }
+      }
+    },
+    "Name value": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wert benennen"
+          }
+        }
+      }
+    },
+    "Name values": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Werte benennen"
+          }
+        }
+      }
+    },
+    "Names for the values in order, e.g. “G1 to G5”. A single name is given to every value.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Namen für die Werte der Reihe nach, z. B. „G1 bis G5“. Ein einzelner Name gilt für alle Werte."
+          }
+        }
+      }
+    },
+    "New session from here": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue Sitzung ab hier"
+          }
+        }
+      }
+    },
+    "No measurements yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Messwerte"
+          }
+        }
+      }
+    },
+    "No values": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Werte"
+          }
+        }
+      }
+    },
+    "On the watch, tap the microphone on the measuring screen and say what you measure. The saved values appear here once the watch has sent them.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippe auf der Uhr auf dem Messbildschirm auf das Mikrofon und sag, was du misst. Die gespeicherten Werte erscheinen hier, sobald die Uhr sie gesendet hat."
+          }
+        }
+      }
+    },
     "Open the Watch app on this iPhone and install “Wristmeter” under Available Apps if it is not on your watch yet.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Öffne die Watch-App auf diesem iPhone und installiere „Wristmeter“ unter „Verfügbare Apps“, falls sie noch nicht auf deiner Uhr ist."
+          }
+        }
+      }
+    },
+    "Options": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optionen"
           }
         }
       }
@@ -21,12 +271,92 @@
         }
       }
     },
+    "Put in front of every name in this session. Leave empty for no board.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steht vor jedem Namen dieser Sitzung. Leer lassen für kein Board."
+          }
+        }
+      }
+    },
+    "Remove": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entfernen"
+          }
+        }
+      }
+    },
+    "Rename session": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sitzung umbenennen"
+          }
+        }
+      }
+    },
+    "Save": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speichern"
+          }
+        }
+      }
+    },
+    "Session not found": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sitzung nicht gefunden"
+          }
+        }
+      }
+    },
+    "Share all as CSV": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle als CSV teilen"
+          }
+        }
+      }
+    },
+    "Share as CSV": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Als CSV teilen"
+          }
+        }
+      }
+    },
     "Start Wristmeter on the watch and switch your meter on.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Starte Wristmeter auf der Uhr und schalte dein Messgerät ein."
+          }
+        }
+      }
+    },
+    "The values are removed from this iPhone. The watch keeps its own copy.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Werte werden von diesem iPhone entfernt. Die Uhr behält ihre eigene Kopie."
           }
         }
       }
@@ -67,6 +397,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wristmeter"
+          }
+        }
+      }
+    },
+    "· dictated: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "· diktiert: %@"
           }
         }
       }

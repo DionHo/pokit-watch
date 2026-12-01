@@ -1,13 +1,16 @@
 import SwiftUI
 
-/// The iPhone side is only a container: App Store Connect and TestFlight deliver the
-/// watch app inside an iOS app. Everything real happens in the watch app, which talks
-/// to the meter on its own.
+/// The iPhone app carries the watch app (App Store Connect and TestFlight deliver watch
+/// apps inside an iOS app) and shows the measurement log the watch sends over. Measuring
+/// itself happens on the watch, which talks to the meter on its own.
 @main
 struct PokitPhoneApp: App {
+    @StateObject private var store = PhoneStore()
+
     var body: some Scene {
         WindowGroup {
-            HostInfoView()
+            SessionListView()
+                .environmentObject(store)
         }
     }
 }
@@ -55,6 +58,8 @@ struct HostInfoView: View {
             }
             .padding(24)
         }
+        .navigationTitle("About")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 

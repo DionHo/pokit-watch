@@ -93,6 +93,9 @@ struct DeviceView: View {
 
             Section {
                 LabeledContent("App", value: appVersion)
+                NavigationLink(value: Route.recordings) {
+                    Label("Saved values", systemImage: "list.bullet.rectangle")
+                }
                 NavigationLink(value: Route.diagnostics) {
                     Label("Diagnostics", systemImage: "stethoscope")
                 }
