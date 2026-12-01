@@ -36,8 +36,14 @@ Nothing Apple-specific can be built locally without a Mac. GitHub Actions is the
   `swiftc -frontend -parse PokitWatch/**/*.swift PokitWidgets/*.swift` (syntax only, no types).
 - Every push runs `.github/workflows/build.yml`: PokitKit tests, simulator build, unsigned device
   archive, bundle checks, simulator screenshots, and the artifact `PokitWatch-unsigned-ipa`.
-  A run takes about 10 minutes. Follow it with `gh run watch`, fetch the IPA with
-  `gh run download <run-id> -n PokitWatch-unsigned-ipa`.
+  A run takes about 10 minutes (15+ with screenshots). `gh` porcelain (`gh run watch`, `gh pr`)
+  fails here because GraphQL is refused; use REST through `gh api`: runs
+  `repos/DionHo/pokit-watch/actions/runs?branch=<b>&event=push&per_page=1`, jobs
+  `…/runs/<id>/jobs`, logs `…/actions/jobs/<id>/logs`, start TestFlight with
+  `-X POST …/actions/workflows/testflight.yml/dispatches -f ref=<b> -F 'inputs[upload]=true'`,
+  PRs `-X POST …/pulls` and `-X PUT …/pulls/<n>/merge`. Wait for runs with a background shell
+  loop (tool timeout up to an hour); `xcode-27` runners sometimes queue for half an hour.
+  Artifacts cannot be downloaded from this environment.
 - A commit message containing `[screenshots]` makes CI commit fresh screenshots to
   `docs/screenshots/` on that branch. Pull before the next push. Use it for UI changes only;
   the screenshots are the only way to see the UI without a device.
@@ -119,8 +125,8 @@ exist on watchOS 10, and read the surrounding code before editing. Swift languag
   from this session because PRs are opened under the owner's account, and `main` needs none.
 - Measurement log. Step 1 (watch) is 0.4.0, TestFlight build 2611301154: the owner tried it;
   dictation wrote "inputs G1 to G5" as "inputs G1 2G5", so the series parser also reads a "2"
-  between two items with the same letters as "to". Step 2 (0.5.0, TestFlight build 2611301325,
-  not yet tried on a device): every
+  between two items with the same letters as "to". Step 2 (0.5.0, TestFlight build 2611301325;
+  works on the owner's devices, sessions arrive on the iPhone): every
   change to a session is sent to the iPhone (`PhoneLink`: `transferUserInfo`, or a file above
   60 KB; outstanding transfers for the same session are cancelled first; sessions not yet
   delivered are kept in UserDefaults and sent again on the next start, and the watch's list
@@ -144,8 +150,9 @@ exist on watchOS 10, and read the surrounding code before editing. Swift languag
   - Saving stops when the app leaves the screen (background, not wrist-down). A label after
     more than 30 minutes without activity starts a new session. Sessions are named, cleaned
     up or deleted on the iPhone, not on the watch.
-  - Step 3 (0.6.0, TestFlight build 2611301409, not yet tried on a device; built while the
-    owner tested 0.5.0, at their request): editing on the
+  - Step 3 (0.6.0, TestFlight build 2611301409; renaming tried by the owner with 0.7.0, CSV
+    export not reported yet; built while the owner tested 0.5.0, at their request): editing
+    on the
     iPhone. `ReceivedLog` keeps `SessionEdits` per session apart from the received data
     (title, names by value ID, removed value IDs) plus tombstones for deleted sessions, so a
     resend from the watch replaces the session without losing edits or reviving deletions.
@@ -195,8 +202,13 @@ exist on watchOS 10, and read the surrounding code before editing. Swift languag
   deletions are per part; value names and removals stay keyed by the received session, so
   they survive cutting and joining. Cuts are label IDs in `splits`; what the watch adds later
   goes to the last part. A board label whose board was emptied shows as an ordinary label.
-- Offered to the owner, not built: a wrist-down timeout that disconnects independently of
-  watchOS's "Return to Clock" setting; quick-start complications for more modes.
+- Open, offered to the owner or noticed, not built: a wrist-down timeout that disconnects
+  independently of watchOS's "Return to Clock" setting; quick-start complications for more
+  modes; an explicit confirmation screen after each dictation (instead of the label line and
+  "Without series"); hiding the empty "No values" row under a board heading on the iPhone; a
+  way to restore values removed on the iPhone. Not yet reported from a device: the "next
+  point" label line, CSV export, cutting/joining sessions (0.7.1), oscilloscope and logger in
+  detail.
 - Oscilloscope and data logger are implemented from the documentation and dokit's byte vectors
   only; whether a real device behaves as assumed (order of Metadata and samples, the Pro's
   sample counts, what a multimeter command does to a running log) is unverified until the
