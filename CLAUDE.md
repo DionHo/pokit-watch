@@ -111,9 +111,10 @@ exist on watchOS 10, and read the surrounding code before editing. Swift languag
   each one tried on the watch. The 0.3.1 build is still listed in TestFlight.
 - 0.3.2 (build 2611290615, uploaded 2026-11-29) is the code of 0.3.0 built with the 27 SDK,
   numbered to sort above 0.3.1 in TestFlight. Superseded by 0.4.0.
-- `main` has everything up to and including 0.3.2 (PR #2: rename and docs, PR #3: 0.3.0,
+- `main` has everything up to and including 0.7.1 (PR #2: rename and docs, PR #3: 0.3.0,
   PR #4: the Xcode 27 toolchain, PR #5: Node.js 24 actions, Swift 6.4 on Linux, deprecation
-  check). New work goes on the work branch and reaches `main` when the
+  check, PR #6: the measurement log, boards, cutting sessions). New work goes on the work
+  branch and reaches `main` when the
   owner asks for it. The owner may let a PR be merged without review; GitHub refuses an approval
   from this session because PRs are opened under the owner's account, and `main` needs none.
 - Measurement log. Step 1 (watch) is 0.4.0, TestFlight build 2611301154: the owner tried it;
