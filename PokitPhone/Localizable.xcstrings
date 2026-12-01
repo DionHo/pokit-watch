@@ -111,12 +111,22 @@
         }
       }
     },
-    "Grey names are the watch's guesses. Tap a value to name it, swipe it to remove it. “Name values” names all values of a label at once. The board, the first label of a session, goes in front of every name.": {
+    "Grey names are the watch's guesses. Tap a value to name it, swipe it to remove it. “Name values” names all values of a label at once, the scissors start a new session from that label. The board, the first label of a session, goes in front of every name.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Graue Namen sind Vorschläge der Uhr. Tippe auf einen Wert, um ihn zu benennen, wische ihn weg, um ihn zu entfernen. „Werte benennen“ benennt alle Werte einer Bezeichnung auf einmal. Das Board, die erste Bezeichnung einer Sitzung, steht vor jedem Namen."
+            "value": "Graue Namen sind Vorschläge der Uhr. Tippe auf einen Wert, um ihn zu benennen, wische ihn weg, um ihn zu entfernen. „Werte benennen“ benennt alle Werte einer Bezeichnung auf einmal, die Schere beginnt ab dieser Bezeichnung eine neue Sitzung. Das Board, die erste Bezeichnung einer Sitzung, steht vor jedem Namen."
+          }
+        }
+      }
+    },
+    "Join with previous session": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit vorheriger Sitzung zusammenführen"
           }
         }
       }
@@ -187,6 +197,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Namen für die Werte der Reihe nach, z. B. „G1 bis G5“. Ein einzelner Name gilt für alle Werte."
+          }
+        }
+      }
+    },
+    "New session from here": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue Sitzung ab hier"
           }
         }
       }

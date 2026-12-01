@@ -16,47 +16,67 @@ public struct SessionEdits: Codable, Equatable, Sendable {
 }
 
 /// The sessions the iPhone has received, with what the user changed about them.
+///
+/// What is shown are *parts*: a received session, cut where the user started a new session
+/// from a label ("New session from here"). A part's ID is the received session's ID for the
+/// first part and the ID of the label it starts with for every later one, so titles, boards
+/// and deletions can belong to a part. Value names and removals are kept with the received
+/// session, so they survive cutting and joining.
 public struct ReceivedLog: Codable, Equatable, Sendable {
     public var version = 1
-    /// Oldest first.
-    public private(set) var sessions: [RecordedSession] = []
+    /// As the watch sent them.
+    private var received: [RecordedSession] = []
+    /// Title and board by part ID; value names and removals by received session ID (for an
+    /// uncut session both are the same).
     public private(set) var edits: [UUID: SessionEdits] = [:]
-    /// Deleted sessions. The watch keeps its own copy and may send one again; it stays deleted.
+    /// Deleted parts. The watch keeps its own copy and may send a session again; deleted stays
+    /// deleted.
     public private(set) var deletedSessions: Set<UUID> = []
+    /// Labels that start a new session on the iPhone.
+    public private(set) var splits: Set<UUID> = []
 
     public init() {}
 
     private enum CodingKeys: String, CodingKey {
-        case version, sessions, edits, deletedSessions
+        case version, received = "sessions", edits, deletedSessions, splits
     }
 
-    // Files written before editing existed have only `version` and `sessions`.
+    // Files written before editing or cutting existed lack the later keys.
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         version = try container.decodeIfPresent(Int.self, forKey: .version) ?? 1
-        sessions = try container.decodeIfPresent([RecordedSession].self, forKey: .sessions) ?? []
+        received = try container.decodeIfPresent([RecordedSession].self, forKey: .received) ?? []
         edits = try container.decodeIfPresent([UUID: SessionEdits].self, forKey: .edits) ?? [:]
         deletedSessions = try container.decodeIfPresent(Set<UUID>.self, forKey: .deletedSessions) ?? []
+        splits = try container.decodeIfPresent(Set<UUID>.self, forKey: .splits) ?? []
     }
 
     // MARK: Receiving
 
-    /// Adds a session or replaces the copy received earlier. A deleted session is ignored.
+    /// Adds a session or replaces the copy received earlier. A session deleted as a whole is
+    /// ignored.
     public mutating func upsert(_ session: RecordedSession) {
-        guard !deletedSessions.contains(session.id) else { return }
-        if let index = sessions.firstIndex(where: { $0.id == session.id }) {
-            sessions[index] = session
+        let isCut = session.labels.contains { splits.contains($0.id) }
+        guard isCut || !deletedSessions.contains(session.id) else { return }
+        if let index = received.firstIndex(where: { $0.id == session.id }) {
+            received[index] = session
         } else {
-            sessions.append(session)
+            received.append(session)
         }
-        sessions.sort { ($0.start ?? .distantPast) < ($1.start ?? .distantPast) }
+    }
+
+    // MARK: Reading, with the edits applied
+
+    /// The parts to show, oldest first, without deleted ones.
+    public var sessions: [RecordedSession] {
+        received.flatMap(parts(of:))
+            .filter { !deletedSessions.contains($0.id) }
+            .sorted { ($0.start ?? .distantPast) < ($1.start ?? .distantPast) }
     }
 
     public func session(id: UUID) -> RecordedSession? {
         sessions.first { $0.id == id }
     }
-
-    // MARK: Reading, with the edits applied
 
     public func edits(for sessionID: UUID) -> SessionEdits {
         edits[sessionID] ?? SessionEdits()
@@ -66,15 +86,20 @@ public struct ReceivedLog: Codable, Equatable, Sendable {
         edits[sessionID]?.title
     }
 
+    /// Whether the part was cut off an earlier one on the iPhone (and can be joined back).
+    public func isCutOff(_ sessionID: UUID) -> Bool {
+        splits.contains(sessionID)
+    }
+
     /// The label's values that were not removed, in the order they were saved.
     public func values(for labelID: UUID, in session: RecordedSession) -> [RecordedValue] {
-        let removed = edits(for: session.id).removedValues
+        let removed = valueEdits(for: session.id).removedValues
         return session.values(for: labelID).filter { !removed.contains($0.id) }
     }
 
     /// All values of the session that were not removed.
     public func values(in session: RecordedSession) -> [RecordedValue] {
-        let removed = edits(for: session.id).removedValues
+        let removed = valueEdits(for: session.id).removedValues
         return session.values.filter { !removed.contains($0.id) }
     }
 
@@ -94,7 +119,7 @@ public struct ReceivedLog: Codable, Equatable, Sendable {
 
     /// The name given on the iPhone (`confirmed`) or else the watch's guess, without the board.
     public func name(of value: RecordedValue, in sessionID: UUID) -> (text: String, confirmed: Bool)? {
-        if let given = edits[sessionID]?.valueNames[value.id] {
+        if let given = valueEdits(for: sessionID).valueNames[value.id] {
             return (given, true)
         }
         return value.provisionalName.map { ($0, false) }
@@ -116,7 +141,7 @@ public struct ReceivedLog: Codable, Equatable, Sendable {
     /// An empty name goes back to the watch's guess.
     public mutating func setName(_ name: String, forValue valueID: UUID, inSession sessionID: UUID) {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        edits[sessionID, default: SessionEdits()].valueNames[valueID] = trimmed.isEmpty ? nil : trimmed
+        edits[receivedID(of: sessionID), default: SessionEdits()].valueNames[valueID] = trimmed.isEmpty ? nil : trimmed
     }
 
     /// Names a label's remaining values from `text`: a series ("G1 to G5") in order, any other
@@ -136,13 +161,79 @@ public struct ReceivedLog: Codable, Equatable, Sendable {
     }
 
     public mutating func removeValue(_ valueID: UUID, inSession sessionID: UUID) {
-        edits[sessionID, default: SessionEdits()].removedValues.insert(valueID)
+        edits[receivedID(of: sessionID), default: SessionEdits()].removedValues.insert(valueID)
     }
 
+    /// Deletes a part. Once every part of a received session is gone, so is the session.
     public mutating func deleteSession(_ sessionID: UUID) {
-        sessions.removeAll { $0.id == sessionID }
-        edits[sessionID] = nil
+        let receivedID = receivedID(of: sessionID)
         deletedSessions.insert(sessionID)
+        if sessionID != receivedID {
+            edits[sessionID] = nil
+        }
+        guard let original = received.first(where: { $0.id == receivedID }) else { return }
+        let remaining = parts(of: original).filter { !deletedSessions.contains($0.id) }
+        if remaining.isEmpty {
+            received.removeAll { $0.id == receivedID }
+            edits[receivedID] = nil
+            for label in original.labels where splits.contains(label.id) {
+                splits.remove(label.id)
+                deletedSessions.remove(label.id)
+                edits[label.id] = nil
+            }
+            deletedSessions.insert(receivedID)
+        }
+    }
+
+    /// Starts a new session with this label: it and everything after it become a part of
+    /// their own. Nothing happens for a label that starts a session already.
+    public mutating func startSession(atLabel labelID: UUID) {
+        guard let part = sessions.first(where: { $0.labels.contains { $0.id == labelID } }),
+              part.labels.first?.id != labelID else { return }
+        splits.insert(labelID)
+    }
+
+    /// Joins a part that was cut off back to the one before it. Its own title and board go.
+    public mutating func joinWithPrevious(_ sessionID: UUID) {
+        guard splits.contains(sessionID) else { return }
+        splits.remove(sessionID)
+        edits[sessionID] = nil
+        deletedSessions.remove(sessionID)
+    }
+
+    // MARK: Parts
+
+    private func parts(of session: RecordedSession) -> [RecordedSession] {
+        var parts: [RecordedSession] = []
+        var current = RecordedSession(id: session.id, device: session.device)
+        var partOfLabel: [UUID: Int] = [:]
+        for label in session.labels {
+            if splits.contains(label.id), !current.labels.isEmpty {
+                parts.append(current)
+                current = RecordedSession(id: label.id, device: session.device)
+            }
+            current.labels.append(label)
+            partOfLabel[label.id] = parts.count
+        }
+        parts.append(current)
+        for value in session.values {
+            if let index = partOfLabel[value.labelID] {
+                parts[index].values.append(value)
+            }
+        }
+        return parts
+    }
+
+    /// The received session a part belongs to.
+    private func receivedID(of sessionID: UUID) -> UUID {
+        if received.contains(where: { $0.id == sessionID }) {
+            return sessionID
+        }
+        return received.first { session in session.labels.contains { $0.id == sessionID } }?.id ?? sessionID
+    }
+
+    private func valueEdits(for sessionID: UUID) -> SessionEdits {
+        edits[receivedID(of: sessionID)] ?? SessionEdits()
     }
 }
 

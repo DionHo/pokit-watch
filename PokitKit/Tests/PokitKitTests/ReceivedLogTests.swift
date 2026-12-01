@@ -117,6 +117,117 @@ final class ReceivedLogTests: XCTestCase {
         XCTAssertEqual(log.displayName(of: first, in: session.id)?.text, "SDA")
     }
 
+    /// The owner's case: the continuity check at the USB port and the battery check ended up
+    /// in one session, the first label taken for the board.
+    private func mixedSession() -> (log: ReceivedLog, session: RecordedSession) {
+        var watch = MeasurementLog()
+        let usb = watch.addLabel("Am USB Port den Durchgang", at: start)
+        watch.addValue(RecordedValue(
+            time: start.addingTimeInterval(10), labelID: usb.id, mode: .continuity,
+            value: 0.082, unit: "Ω", text: "0.082 Ω", hasContinuity: true
+        ))
+        let battery = watch.addLabel("Batterien ob die noch leer sind oder noch voll", at: start.addingTimeInterval(60))
+        watch.addValue(RecordedValue(
+            time: start.addingTimeInterval(70), labelID: battery.id, mode: .dcVoltage,
+            value: 0.484, unit: "V", text: "0.484 V", range: "2 V"
+        ))
+        var log = ReceivedLog()
+        log.upsert(watch.sessions[0])
+        return (log, watch.sessions[0])
+    }
+
+    func testStartingANewSessionFromALabel() throws {
+        var (log, session) = mixedSession()
+        let battery = session.labels[1]
+        let batteryValue = session.values[1]
+        log.setName("Batterie 1", forValue: batteryValue.id, inSession: session.id)
+        XCTAssertEqual(log.displayName(of: batteryValue, in: session.id)?.text, "Am USB Port den Durchgang Batterie 1")
+
+        log.startSession(atLabel: battery.id)
+        XCTAssertEqual(log.sessions.count, 2)
+        let first = try XCTUnwrap(log.session(id: session.id))
+        let second = try XCTUnwrap(log.session(id: battery.id))
+        XCTAssertEqual(first.labels.map(\.text), ["Am USB Port den Durchgang"])
+        XCTAssertEqual(first.values.count, 1)
+        XCTAssertEqual(second.labels.map(\.text), ["Batterien ob die noch leer sind oder noch voll"])
+        XCTAssertEqual(second.values.map(\.id), [batteryValue.id])
+        XCTAssertTrue(log.isCutOff(battery.id))
+        XCTAssertFalse(log.isCutOff(session.id))
+
+        // The new session has no board, so the name loses the prefix but keeps what was given.
+        XCTAssertNil(log.board(of: battery.id))
+        XCTAssertEqual(log.displayName(of: batteryValue, in: battery.id)?.text, "Batterie 1")
+        // Each part has its own title and board.
+        log.renameSession(battery.id, to: "Batterien")
+        log.renameBoard(battery.id, to: "Fernbedienung")
+        XCTAssertEqual(log.title(of: battery.id), "Batterien")
+        XCTAssertNil(log.title(of: session.id))
+        XCTAssertEqual(log.displayName(of: batteryValue, in: battery.id)?.text, "Fernbedienung Batterie 1")
+        // The mistaken board of the first part can be removed.
+        log.renameBoard(session.id, to: "")
+        XCTAssertNil(log.board(of: session.id))
+
+        // A label that starts a session already cannot start another.
+        log.startSession(atLabel: session.labels[0].id)
+        log.startSession(atLabel: battery.id)
+        XCTAssertEqual(log.sessions.count, 2)
+    }
+
+    func testResendFromTheWatchKeepsTheCut() throws {
+        var (log, session) = mixedSession()
+        log.startSession(atLabel: session.labels[1].id)
+        var resent = session
+        let more = RecordedLabel(time: start.addingTimeInterval(120), text: "Batterie zwei")
+        resent.labels.append(more)
+        resent.values.append(RecordedValue(
+            time: start.addingTimeInterval(130), labelID: more.id, mode: .dcVoltage,
+            value: 1.5, unit: "V", text: "1.500 V"
+        ))
+        log.upsert(resent)
+        XCTAssertEqual(log.sessions.count, 2)
+        // What the watch adds later belongs to the last part.
+        XCTAssertEqual(log.session(id: session.labels[1].id)?.labels.count, 2)
+        XCTAssertEqual(log.session(id: session.labels[1].id)?.values.count, 2)
+    }
+
+    func testJoiningBack() {
+        var (log, session) = mixedSession()
+        let battery = session.labels[1].id
+        log.startSession(atLabel: battery)
+        log.renameSession(battery, to: "Batterien")
+        log.joinWithPrevious(battery)
+        XCTAssertEqual(log.sessions.count, 1)
+        XCTAssertEqual(log.sessions[0].labels.count, 2)
+        XCTAssertNil(log.title(of: battery))
+        // Joining something that was never cut does nothing.
+        log.joinWithPrevious(session.id)
+        XCTAssertEqual(log.sessions.count, 1)
+    }
+
+    func testDeletingOnePartKeepsTheOther() throws {
+        var (log, session) = mixedSession()
+        let battery = session.labels[1].id
+        log.startSession(atLabel: battery)
+        log.deleteSession(session.id)
+        XCTAssertEqual(log.sessions.map(\.id), [battery])
+        // A resend from the watch does not bring the deleted part back.
+        log.upsert(session)
+        XCTAssertEqual(log.sessions.map(\.id), [battery])
+        // Deleting the last part removes the session; it stays deleted.
+        log.deleteSession(battery)
+        XCTAssertTrue(log.sessions.isEmpty)
+        log.upsert(session)
+        XCTAssertTrue(log.sessions.isEmpty)
+    }
+
+    func testCutsSurviveSaving() throws {
+        var (log, session) = mixedSession()
+        log.startSession(atLabel: session.labels[1].id)
+        let decoded = try JSONDecoder().decode(ReceivedLog.self, from: JSONEncoder().encode(log))
+        XCTAssertEqual(decoded, log)
+        XCTAssertEqual(decoded.sessions.count, 2)
+    }
+
     func testDeletedSessionStaysDeleted() {
         var (log, session) = received()
         log.renameSession(session.id, to: "X")

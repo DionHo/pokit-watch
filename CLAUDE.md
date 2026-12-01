@@ -183,6 +183,15 @@ exist on watchOS 10, and read the surrounding code before editing. Swift languag
   iPhone (`SessionEdits.board`, empty = no board) renames every value. The iPhone uses the
   board as the session title when none was given. The owner did not want a separate CSV
   column or a keyword ("Board …") to mark it.
+- Cutting sessions on the iPhone (0.7.1, after the owner's continuity check at a USB port and
+  a battery check landed in one session, the first label taken for the board): a scissors
+  menu on each label (not the first of its session) starts a new session there; the session
+  menu joins a cut-off part back and names the board of any session. `ReceivedLog` keeps the
+  received sessions as sent and shows *parts* (`sessions` is computed): part ID = received
+  session ID for the first part, the starting label's ID for later ones. Titles, boards and
+  deletions are per part; value names and removals stay keyed by the received session, so
+  they survive cutting and joining. Cuts are label IDs in `splits`; what the watch adds later
+  goes to the last part. A board label whose board was emptied shows as an ordinary label.
 - Offered to the owner, not built: a wrist-down timeout that disconnects independently of
   watchOS's "Return to Clock" setting; quick-start complications for more modes.
 - Oscilloscope and data logger are implemented from the documentation and dokit's byte vectors

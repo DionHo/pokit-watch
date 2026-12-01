@@ -146,6 +146,16 @@ struct SessionDetailView: View {
         Group {
             if let session = store.session(id: sessionID) {
                 List {
+                    // A board given on the iPhone to a session whose first label is not one.
+                    if let board = store.log.board(of: sessionID), !session.labels.contains(where: \.isBoard) {
+                        Section {
+                        } header: {
+                            BoardHeader(board: board, dictated: nil) {
+                                draft = board
+                                editing = .board
+                            }
+                        }
+                    }
                     ForEach(session.labels) { label in
                         Section {
                             let values = store.log.values(for: label.id, in: session)
@@ -171,22 +181,30 @@ struct SessionDetailView: View {
                                 }
                             }
                         } header: {
-                            if label.isBoard {
-                                BoardHeader(label: label, board: store.log.board(of: sessionID)) {
-                                    draft = store.log.board(of: sessionID) ?? ""
+                            if label.isBoard, let board = store.log.board(of: sessionID) {
+                                BoardHeader(board: board, dictated: label.text) {
+                                    draft = board
                                     editing = .board
                                 }
                             } else {
-                                LabelHeader(label: label) {
-                                    draft = suggestedNames(for: label)
-                                    editing = .label(label.id)
-                                }
+                                // Also a board label whose board was removed: it is an ordinary
+                                // label then.
+                                LabelHeader(
+                                    label: label,
+                                    nameValues: {
+                                        draft = suggestedNames(for: label)
+                                        editing = .label(label.id)
+                                    },
+                                    startSession: label.id == session.labels.first?.id ? nil : {
+                                        store.startSession(atLabel: label.id)
+                                    }
+                                )
                             }
                         }
                     }
                     Section {
                     } footer: {
-                        Text("Grey names are the watch's guesses. Tap a value to name it, swipe it to remove it. “Name values” names all values of a label at once. The board, the first label of a session, goes in front of every name.")
+                        Text("Grey names are the watch's guesses. Tap a value to name it, swipe it to remove it. “Name values” names all values of a label at once, the scissors start a new session from that label. The board, the first label of a session, goes in front of every name.")
                     }
                 }
                 .navigationTitle(title(of: session))
@@ -198,6 +216,20 @@ struct SessionDetailView: View {
                                 editing = .session
                             } label: {
                                 Label("Rename session", systemImage: "pencil")
+                            }
+                            Button {
+                                draft = store.log.board(of: sessionID) ?? ""
+                                editing = .board
+                            } label: {
+                                Label("Name the board", systemImage: "cpu")
+                            }
+                            if store.log.isCutOff(sessionID) {
+                                Button {
+                                    store.joinWithPrevious(sessionID)
+                                    dismiss()
+                                } label: {
+                                    Label("Join with previous session", systemImage: "arrow.up.to.line")
+                                }
                             }
                             let file = store.csvFile(for: [sessionID])
                             ShareLink(item: file, preview: SharePreview(file.name)) {
@@ -290,16 +322,17 @@ struct SessionDetailView: View {
 
 /// The first label of a session: the board the points belong to, correctable here.
 private struct BoardHeader: View {
-    let label: RecordedLabel
-    /// As corrected on the iPhone, or as dictated; `nil` when the board was removed.
-    let board: String?
+    /// As corrected on the iPhone, or as dictated.
+    let board: String
+    /// The label it was dictated as; `nil` when the board was only given on the iPhone.
+    let dictated: String?
     let rename: () -> Void
 
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: 2) {
                 Label {
-                    Text(verbatim: board ?? "—")
+                    Text(verbatim: board)
                 } icon: {
                     Image(systemName: "cpu")
                 }
@@ -307,9 +340,9 @@ private struct BoardHeader: View {
                 .foregroundStyle(.primary)
                 HStack(spacing: 4) {
                     Text("Board")
-                    if board != label.text {
+                    if let dictated, dictated != board {
                         // What was dictated stays visible next to the correction.
-                        Text("· dictated: \(label.text)")
+                        Text("· dictated: \(dictated)")
                     }
                 }
                 .font(.caption)
@@ -327,6 +360,8 @@ private struct BoardHeader: View {
 private struct LabelHeader: View {
     let label: RecordedLabel
     let nameValues: () -> Void
+    /// `nil` for the first label of a session, which starts one already.
+    let startSession: (() -> Void)?
 
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
@@ -349,6 +384,18 @@ private struct LabelHeader: View {
             Button("Name values", action: nameValues)
                 .font(.caption)
                 .buttonStyle(.borderless)
+            if let startSession {
+                // A menu, not a button: cutting a session should not happen by a stray tap.
+                Menu {
+                    Button(action: startSession) {
+                        Label("New session from here", systemImage: "scissors")
+                    }
+                } label: {
+                    Image(systemName: "scissors")
+                        .font(.caption)
+                }
+                .accessibilityLabel(Text("New session from here"))
+            }
         }
         .textCase(nil)
     }

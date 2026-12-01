@@ -60,6 +60,16 @@ final class PhoneStore: NSObject, ObservableObject, WCSessionDelegate {
         save()
     }
 
+    func startSession(atLabel labelID: UUID) {
+        log.startSession(atLabel: labelID)
+        save()
+    }
+
+    func joinWithPrevious(_ id: UUID) {
+        log.joinWithPrevious(id)
+        save()
+    }
+
     func setName(_ name: String, forValue valueID: UUID, inSession sessionID: UUID) {
         log.setName(name, forValue: valueID, inSession: sessionID)
         save()

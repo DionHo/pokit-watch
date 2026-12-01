@@ -40,7 +40,8 @@ app and shows the measurement log the watch sends over.
   as "G1 to G5" or "G13, G11 und G23-24" names the values provisionally, shows which point
   comes next and asks for the next label after the last one. The first label of a session
   names the board ("M5StickS3", "Roboterschrank E/As"); it goes in front of every name
-  ("M5StickS3 G1") and can be corrected on the iPhone.
+  ("M5StickS3 G1") and can be corrected on the iPhone. If two jobs ended up in one session,
+  the iPhone starts a new session from any label and can join them back.
   The watch sends the log to the iPhone app, which lists every session with the labels as
   dictated and the values under them. There the values get their final names (one by one, or
   "G1 to G5" for a whole label), false detections are swiped away, sessions are renamed or
