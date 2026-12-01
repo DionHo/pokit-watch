@@ -172,7 +172,8 @@ exist on watchOS 10, and read the surrounding code before editing. Swift languag
   series" (`MeasurementLog.dropSeries`). The owner may still ask for an explicit confirmation
   screen after each dictation. 0.6.3: board names with digits ("M5StickS3", "ESP32") are not
   points; points without a comma only join when they share their letters.
-- Boards (0.7.0, TestFlight build 2611301804, not yet tried on a device; owner's choices on
+- Boards (0.7.0, TestFlight build 2611301804; the owner tried it and renamed titles on the
+  iPhone successfully; owner's choices on
   2026-11-30; 0.6.3 was never uploaded, its run was cancelled in favour of 0.7.0): the first
   label of a session names the board
   (`RecordedLabel.isBoard`, set in `MeasurementLog.addLabel`), unless it names a series itself
@@ -183,7 +184,8 @@ exist on watchOS 10, and read the surrounding code before editing. Swift languag
   iPhone (`SessionEdits.board`, empty = no board) renames every value. The iPhone uses the
   board as the session title when none was given. The owner did not want a separate CSV
   column or a keyword ("Board …") to mark it.
-- Cutting sessions on the iPhone (0.7.1, after the owner's continuity check at a USB port and
+- Cutting sessions on the iPhone (0.7.1, TestFlight build 2612012109, not yet tried on a
+  device; after the owner's continuity check at a USB port and
   a battery check landed in one session, the first label taken for the board): a scissors
   menu on each label (not the first of its session) starts a new session there; the session
   menu joins a cut-off part back and names the board of any session. `ReceivedLog` keeps the
